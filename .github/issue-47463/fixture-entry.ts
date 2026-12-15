@@ -1,3 +1,4 @@
+import { checkFileImages } from './.github/issue-47463/regressions'
 import { Terminal } from '@xterm/xterm'
 import { ImageAddon } from '@xterm/addon-image'
 import { bindWritePtyOutputToXterm } from './src/renderer/src/components/terminal-pane/pty-connection/output/write-pty-output-to-xterm'
@@ -5,6 +6,7 @@ import { buildInlineImageAddonOptions } from './src/renderer/src/lib/pane-manage
 import { repaintTerminalAfterImageAdded } from './src/renderer/src/lib/pane-manager/terminal-rendering/terminal-image-added-repaint'
 import { attachTerminalMouseWheelMultiplier } from './src/renderer/src/lib/pane-manager/terminal-input/pane-terminal-mouse-wheel'
 window.sample = async (): Promise<object> => {
+  await checkFileImages()
   const term = new Terminal({
     allowProposedApi: true,
     rows: 40,
@@ -41,7 +43,7 @@ window.sample = async (): Promise<object> => {
     isLatencySensitiveForegroundOutput: () => false,
     streamPosition: {
       invalidate: (): never => {
-        throw Error('Image backlog dropped')
+        throw new Error('Image backlog dropped')
       }
     },
     beforeTerminalOutputWrite: (chunk: string): void => {
@@ -53,11 +55,13 @@ window.sample = async (): Promise<object> => {
     new Promise((resolve, reject) => {
       written = 0
       const deadline = setTimeout(
-        () => reject(Error(`Parsed ${written} of ${text.length} chars`)),
+        () => reject(new Error(`Parsed ${written} of ${text.length} chars`)),
         5000
       )
       const subscription = term.onWriteParsed(() => {
-        if (written !== text.length || term.modes.synchronizedOutputMode) return
+        if (written !== text.length || term.modes.synchronizedOutputMode) {
+          return
+        }
         clearTimeout(deadline)
         subscription.dispose()
         resolve()
@@ -73,9 +77,7 @@ window.sample = async (): Promise<object> => {
     decodes++
     return native(...args)
   }
-  await send(
-    Array.from({ length: 2500 }, (_, i) => 'Seeded terminal message ' + i + '\r\n').join('')
-  )
+  await send(Array.from({ length: 2500 }, (_, i) => `Seeded terminal message ${i}\r\n`).join(''))
   await send('\x1b[?1049h\x1b[?1000h\x1b[?1006h\x1b[?25l')
   await paint()
   const { width, height } = term.dimensions.css.cell
@@ -95,16 +97,18 @@ window.sample = async (): Promise<object> => {
     ctx.fillRect(0, 0, 680, 18)
     ctx.fillStyle = 'white'
     ctx.font = '24px monospace'
-    ctx.fillText('Preview ' + (i + 1), 20, 48)
-    for (let j = 0; j < 85; j++) ctx.fillRect(j * 8, 210 - ((j * 13 + 7 * i) % 132), 5, 130)
+    ctx.fillText(`Preview ${i + 1}`, 20, 48)
+    for (let j = 0; j < 85; j++) {
+      ctx.fillRect(j * 8, 210 - ((j * 13 + 7 * i) % 132), 5, 130)
+    }
     return c.toDataURL().split(',')[1]
   })
-  const kitty = (s: string): string => '\x1b_G' + s + '\x1b\\'
+  const kitty = (s: string): string => `\x1b_G${s}\x1b\\`
   const transmit = (id: number, png: string): string => {
     let result = ''
     for (let n = 0; n < png.length; n += 4096) {
-      const header = n === 0 ? 'a=T,f=100,t=d,i=' + id + ',q=2,c=60,r=8,C=1,' : ''
-      result += kitty(header + 'm=' + Number(n + 4096 < png.length) + ';' + png.slice(n, n + 4096))
+      const header = n === 0 ? `a=T,f=100,t=d,i=${id},q=2,c=60,r=8,C=1,` : ''
+      result += kitty(`${header}m=${Number(n + 4096 < png.length)};${png.slice(n, n + 4096)}`)
     }
     return result
   }
@@ -112,11 +116,13 @@ window.sample = async (): Promise<object> => {
     let out = '\x1b[?2026h\x1b[?25l'
     for (let i = 0; i < 3; i++) {
       const id = i + 1
-      const pos = '\x1b[' + (2 + step + 10 * i) + ';4H'
-      if (!first) out += kitty('a=d,d=i,i=' + id + ',q=2')
-      out += pos + (first ? transmit(id, pngs[i]) : kitty('a=p,i=' + id + ',q=2,c=60,r=8,C=1'))
+      const pos = `\x1b[${2 + step + 10 * i};4H`
+      if (!first) {
+        out += kitty(`a=d,d=i,i=${id},q=2`)
+      }
+      out += pos + (first ? transmit(id, pngs[i]) : kitty(`a=p,i=${id},q=2,c=60,r=8,C=1`))
     }
-    return out + '\x1b[40;1H\x1b[?2026l'
+    return `${out}\x1b[40;1H\x1b[?2026l`
   }
   const firstFrame = frame(0, true)
   const startLoad = performance.now()
@@ -132,7 +138,9 @@ window.sample = async (): Promise<object> => {
   idle.sort((a, b) => a - b)
   const canvas = (): HTMLCanvasElement => document.querySelector('.xterm-image-layer-top')
   const check = (step: number): number => {
-    if (!canvas()) return 3
+    if (!canvas()) {
+      return 3
+    }
     const ctx = canvas().getContext('2d')
     let missed = 0
     for (let i = 0; i < 3; i++) {
@@ -140,11 +148,12 @@ window.sample = async (): Promise<object> => {
       const y = Math.round(row * height)
       const h = Math.round((row + 8) * height) - y
       const pixels = ctx.getImageData(Math.round(width * 16), y, 1, h).data
-      for (let k = 3; k < pixels.length; k += 4)
+      for (let k = 3; k < pixels.length; k += 4) {
         if (pixels[k] !== 255) {
           missed++
           break
         }
+      }
     }
     return missed
   }
@@ -155,8 +164,12 @@ window.sample = async (): Promise<object> => {
     down = 0
   term.onData((s: string) => {
     reports++
-    if (s.includes('[<64;')) up++
-    if (s.includes('[<65;')) down++
+    if (s.includes('[<64;')) {
+      up++
+    }
+    if (s.includes('[<65;')) {
+      down++
+    }
   })
   const times: number[] = []
   const writes: number[] = []

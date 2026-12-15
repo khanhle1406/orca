@@ -1,0 +1,156 @@
+{
+  "workflow": "https://github.com/khanhle1406/orca/actions/runs/49489895446/job/152353717194",
+  "testHarness": "ffa3eb2964bd55b8f132e7800fc2b230c86f7a69",
+  "environment": "Windows 11 Enterprise 10.0.26200 ARM64, Electron 45.6.1 offscreen at 125%, 64 columns by 20 rows",
+  "workload": "Synthetic wheel reports and Kitty PNG placements through the foreground ConPTY output path. The first 60 steps introduce the three previews. The next 180 steps revisit them.",
+  "timing": "Times start at the first write of the simulated response. The renderer samples three vertical strips of the image canvas at the next animation frame. First visible times include any additional steps until the sample covers the visible rows. Nearest-rank percentiles.",
+  "recording": "A separate 120-step replay, one CDP capture per position. Each PNG has a solid colored strip on its left edge. At each expected row center, compare the dominant color of that strip with the expected trace. Empty frames have no colored markers. Captures can differ from what a user sees on a physical display.",
+  "before": {
+    "revision": "6fd698865263b05d4076c60125310a72848fcc3c",
+    "layout": {
+      "cycle": 120,
+      "pngLengths": [
+        1515532,
+        1492620,
+        1510912
+      ],
+      "width": 8.25,
+      "height": 20,
+      "dpr": 1.25,
+      "renderer": "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.129 Electron/45.6.1 Safari/537.36"
+    },
+    "timingRun": {
+      "steps": 240,
+      "up": 120,
+      "down": 120,
+      "entries": 12,
+      "exits": 12,
+      "clipped": 188,
+      "gapFrames": 0,
+      "staleFrames": 0,
+      "wrongFrames": 0,
+      "openSync": 0,
+      "decodes": 912,
+      "decodesAfterFirstPass": 684,
+      "firstWriteToFrameMs": [
+        42.8,
+        42.7,
+        45.8
+      ],
+      "firstVisibleMs": [
+        42.8,
+        42.7,
+        45.8
+      ],
+      "repeatEntryMs": {
+        "n": 9,
+        "p50": 22.7,
+        "p95": 49.5,
+        "max": 49.5
+      },
+      "gapSteps": [],
+      "warmGapFrames": 0,
+      "writeToFrameMs": {
+        "n": 240,
+        "p50": 18,
+        "p95": 39.5,
+        "max": 49.5
+      },
+      "parseMs": {
+        "n": 240,
+        "p50": 12.9,
+        "p95": 24.6,
+        "max": 45.5
+      }
+    },
+    "separateRecording": {
+      "scrollSteps": 120,
+      "callsToCreateImageBitmap": 456,
+      "stepsWithPreviewsExpected": 114,
+      "stepsWithoutPreviewColor": [
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "stepsWithIncorrectColorsOrCounts": [],
+      "stepsWithExtraColor": [],
+      "markerX": 89,
+      "firstRowY": 50
+    }
+  },
+  "after": {
+    "revision": "fa844452684979661aa45d8a7b06cd6c63ee1e4f",
+    "layout": {
+      "cycle": 120,
+      "pngLengths": [
+        1515532,
+        1492620,
+        1510912
+      ],
+      "width": 8.25,
+      "height": 20,
+      "dpr": 1.25,
+      "renderer": "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.129 Electron/45.6.1 Safari/537.36"
+    },
+    "timingRun": {
+      "steps": 240,
+      "up": 120,
+      "down": 120,
+      "entries": 12,
+      "exits": 12,
+      "clipped": 188,
+      "gapFrames": 3,
+      "staleFrames": 0,
+      "wrongFrames": 0,
+      "openSync": 0,
+      "decodes": 6,
+      "decodesAfterFirstPass": 0,
+      "firstWriteToFrameMs": [
+        31.2,
+        15.9,
+        15.6
+      ],
+      "firstVisibleMs": [
+        49.4,
+        32.6,
+        32.4
+      ],
+      "repeatEntryMs": {
+        "n": 9,
+        "p50": 16.2,
+        "p95": 17.2,
+        "max": 17.2
+      },
+      "gapSteps": [
+        2,
+        16,
+        30
+      ],
+      "warmGapFrames": 0,
+      "writeToFrameMs": {
+        "n": 240,
+        "p50": 15.5,
+        "p95": 16.6,
+        "max": 31.2
+      },
+      "parseMs": {
+        "n": 240,
+        "p50": 0.7,
+        "p95": 1,
+        "max": 30
+      }
+    },
+    "separateRecording": {
+      "scrollSteps": 120,
+      "callsToCreateImageBitmap": 3,
+      "stepsWithPreviewsExpected": 114,
+      "stepsWithoutPreviewColor": [],
+      "stepsWithIncorrectColorsOrCounts": [],
+      "stepsWithExtraColor": [],
+      "markerX": 89,
+      "firstRowY": 50
+    }
+  }
+}

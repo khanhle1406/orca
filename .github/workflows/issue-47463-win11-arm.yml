@@ -39,7 +39,8 @@ jobs:
         if: matrix.check == 'protocol'
         shell: bash
         run: |
-          pnpm test \
+          node config/scripts/workspace-package-build/build-workspace-packages.mjs
+          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts \
             src/renderer/src/components/terminal-pane/pty-connection/output/write-pty-output-to-xterm.test.ts \
             src/renderer/src/lib/pane-manager/terminal-rendering/terminal-kitty-image-placement.test.ts \
             src/renderer/src/lib/pane-manager/terminal-output/pane-terminal-output-queue-chunks.test.ts \

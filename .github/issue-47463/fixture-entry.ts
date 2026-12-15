@@ -1,5 +1,6 @@
 import { Terminal } from '@xterm/xterm'
 import { ImageAddon } from '@xterm/addon-image'
+import { bindWritePtyOutputToXterm } from './src/renderer/src/components/terminal-pane/pty-connection/output/write-pty-output-to-xterm'
 import { buildInlineImageAddonOptions } from './src/renderer/src/lib/pane-manager/terminal-rendering/terminal-inline-image-options'
 import { repaintTerminalAfterImageAdded } from './src/renderer/src/lib/pane-manager/terminal-rendering/terminal-image-added-repaint'
 import { attachTerminalMouseWheelMultiplier } from './src/renderer/src/lib/pane-manager/terminal-input/pane-terminal-mouse-wheel'
@@ -18,6 +19,53 @@ window.sample = async (): Promise<object> => {
   repaintTerminalAfterImageAdded(term, addon)
   attachTerminalMouseWheelMultiplier(term)
   const send = (text: string): Promise<void> => new Promise((resolve) => term.write(text, resolve))
+  let written = 0
+  const session = {
+    pane: { terminal: term },
+    transport: { getPtyId: () => 'fixture' },
+    transportStreamGeneration: 1,
+    idleCursorReset: { processOutput: (data: string) => data },
+    kittyKeyboardModes: { scan: () => {} },
+    inputEchoDelay: { pendingInputAt: null, samples: [] },
+    resetHiddenOutputRestoreIfPtyChanged: () => {},
+    shouldProtectNativeWindowsSynchronizedOutput: true,
+    synchronizedForegroundOutputActive: false,
+    synchronizedForegroundMarkerTail: '',
+    synchronizedForegroundFrameInteractive: false,
+    synchronizedForegroundInteractivePresentPending: false,
+    synchronizedForegroundFrameTogglesCursor: false,
+    lastTerminalInputAt: Number.NEGATIVE_INFINITY,
+    scheduleForegroundGridDriftCheck: () => {},
+    shouldForceForegroundRenderRefresh: () => ({ refresh: false, inPlaceRewrite: false }),
+    shouldRefreshForegroundSynchronously: () => false,
+    isLatencySensitiveForegroundOutput: () => false,
+    streamPosition: {
+      invalidate: (): never => {
+        throw Error('Image backlog dropped')
+      }
+    },
+    beforeTerminalOutputWrite: (chunk: string): void => {
+      written += chunk.length
+    }
+  }
+  bindWritePtyOutputToXterm(session)
+  const deliver = (text: string): Promise<void> =>
+    new Promise((resolve, reject) => {
+      written = 0
+      const deadline = setTimeout(
+        () => reject(Error(`Parsed ${written} of ${text.length} chars`)),
+        5000
+      )
+      const subscription = term.onWriteParsed(() => {
+        if (written !== text.length || term.modes.synchronizedOutputMode) return
+        clearTimeout(deadline)
+        subscription.dispose()
+        resolve()
+      })
+      for (let offset = 0; offset < text.length; offset += 65536) {
+        session.writePtyOutputToXterm(text.slice(offset, offset + 65536), true)
+      }
+    })
   const paint = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve))
   const native = window.createImageBitmap.bind(window)
   let decodes = 0
@@ -34,10 +82,17 @@ window.sample = async (): Promise<object> => {
   const pngs = ['#ec4e37', '#4ab581', '#2785ce'].map((fill: string, i: number): string => {
     const c = document.createElement('canvas')
     c.width = 680
-    c.height = 216
+    c.height = 350
     const ctx = c.getContext('2d')
     ctx.fillStyle = fill
-    ctx.fillRect(0, 0, 680, 216)
+    const noise = ctx.createImageData(c.width, c.height)
+    let seed = i + 1
+    for (let n = 0; n < noise.data.length; n++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      noise.data[n] = n % 4 === 3 ? 255 : seed >>> 24
+    }
+    ctx.putImageData(noise, 0, 0)
+    ctx.fillRect(0, 0, 680, 18)
     ctx.fillStyle = 'white'
     ctx.font = '24px monospace'
     ctx.fillText('Preview ' + (i + 1), 20, 48)
@@ -45,21 +100,28 @@ window.sample = async (): Promise<object> => {
     return c.toDataURL().split(',')[1]
   })
   const kitty = (s: string): string => '\x1b_G' + s + '\x1b\\'
+  const transmit = (id: number, png: string): string => {
+    let result = ''
+    for (let n = 0; n < png.length; n += 4096) {
+      const header = n === 0 ? 'a=T,f=100,t=d,i=' + id + ',q=2,c=60,r=8,C=1,' : ''
+      result += kitty(header + 'm=' + Number(n + 4096 < png.length) + ';' + png.slice(n, n + 4096))
+    }
+    return result
+  }
   const frame = (step: number, first: boolean): string => {
     let out = '\x1b[?2026h\x1b[?25l'
     for (let i = 0; i < 3; i++) {
       const id = i + 1
       const pos = '\x1b[' + (2 + step + 10 * i) + ';4H'
       if (!first) out += kitty('a=d,d=i,i=' + id + ',q=2')
-      out +=
-        pos +
-        (first
-          ? kitty('a=T,f=100,t=d,i=' + id + ',q=2,c=60,r=8,C=1;' + pngs[i])
-          : kitty('a=p,i=' + id + ',q=2,c=60,r=8,C=1'))
+      out += pos + (first ? transmit(id, pngs[i]) : kitty('a=p,i=' + id + ',q=2,c=60,r=8,C=1'))
     }
     return out + '\x1b[40;1H\x1b[?2026l'
   }
-  await send(frame(0, true))
+  const firstFrame = frame(0, true)
+  const startLoad = performance.now()
+  await deliver(firstFrame)
+  const initialParseMs = performance.now() - startLoad
   const idle: number[] = []
   let previous = await paint()
   for (let i = 0; i < 20; i++) {
@@ -114,7 +176,7 @@ window.sample = async (): Promise<object> => {
     term.element.querySelector('.xterm-screen').dispatchEvent(e)
     await Promise.resolve()
     const start = performance.now()
-    await send(frame(step, false))
+    await deliver(frame(step, false))
     writes.push(performance.now() - start)
     await paint()
     times.push(performance.now() - start)
@@ -127,6 +189,8 @@ window.sample = async (): Promise<object> => {
     width,
     height,
     pngLengths: pngs.map((p) => p.length),
+    initialFrameChars: firstFrame.length,
+    initialParseMs,
     initial,
     missing,
     frames: times.length,

@@ -12,6 +12,12 @@ esbuild.buildSync({
     resolveDir: root
   },
   bundle: true,
+  alias: {
+    '@/lib/workspace/creation/new-workspace': path.join(__dirname, 'platform.ts'),
+    '@/store/index': path.join(__dirname, 'platform.ts')
+  },
+  define: { 'import.meta': '{"env":{}}' },
+  loader: { '.json': 'empty' },
   platform: 'browser',
   outfile: path.join(__dirname, 'fixture.js')
 })
@@ -25,9 +31,13 @@ esbuild.buildSync({
     timeout: 25000
   })
   try {
-    console.log('Electron', await app.evaluate(() => [process.platform, process.arch, process.versions.electron]))
+    console.log(
+      'Electron',
+      await app.evaluate(() => [process.platform, process.arch, process.versions.electron])
+    )
     const page = await app.firstWindow()
     page.on('pageerror', (error) => console.error('renderer', error.message))
+    page.on('console', (msg) => console.log('renderer', msg.text().slice(0, 180)))
     await page.waitForFunction(() => typeof window.sample === 'function', null, { timeout: 12000 })
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Emulation.setDeviceMetricsOverride', {
@@ -40,6 +50,7 @@ esbuild.buildSync({
     console.log(result)
     if (
       result.dpr !== 1.25 ||
+      result.initialFrameChars <= 2 * 1024 * 1024 ||
       result.frames !== 72 ||
       result.up !== 36 ||
       result.down !== 36 ||

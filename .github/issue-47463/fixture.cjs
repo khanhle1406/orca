@@ -25,6 +25,7 @@ esbuild.buildSync({
     timeout: 25000
   })
   try {
+    console.log('Electron', await app.evaluate(() => [process.platform, process.arch, process.versions.electron]))
     const page = await app.firstWindow()
     page.on('pageerror', (error) => console.error('renderer', error.message))
     await page.waitForFunction(() => typeof window.sample === 'function', null, { timeout: 12000 })
@@ -37,9 +38,8 @@ esbuild.buildSync({
     })
     const result = await page.evaluate(() => window.sample())
     console.log(result)
-    const image = await cdp.send('Page.captureScreenshot', { format: 'png' })
-    fs.writeFileSync(path.join(__dirname, 'proof.png'), Buffer.from(image.data, 'base64'))
     if (
+      result.dpr !== 1.25 ||
       result.frames !== 72 ||
       result.up !== 36 ||
       result.down !== 36 ||

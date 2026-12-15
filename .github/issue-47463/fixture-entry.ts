@@ -60,7 +60,14 @@ window.sample = async (): Promise<object> => {
     return out + '\x1b[40;1H\x1b[?2026l'
   }
   await send(frame(0, true))
-  for (let i = 0; i < 20; i++) await paint()
+  const idle: number[] = []
+  let previous = await paint()
+  for (let i = 0; i < 20; i++) {
+    const now = await paint()
+    idle.push(now - previous)
+    previous = now
+  }
+  idle.sort((a, b) => a - b)
   const canvas = (): HTMLCanvasElement => document.querySelector('.xterm-image-layer-top')
   const check = (step: number): number => {
     if (!canvas()) return 3
@@ -90,6 +97,7 @@ window.sample = async (): Promise<object> => {
     if (s.includes('[<65;')) down++
   })
   const times: number[] = []
+  const writes: number[] = []
   const warmed = decodes
   for (let k = 1; k <= 72; k++) {
     const dir = (k - 1) % 18 < 9 ? 1 : -1
@@ -107,11 +115,13 @@ window.sample = async (): Promise<object> => {
     await Promise.resolve()
     const start = performance.now()
     await send(frame(step, false))
+    writes.push(performance.now() - start)
     await paint()
     times.push(performance.now() - start)
     missing += check(step)
   }
   times.sort((a, b) => a - b)
+  writes.sort((a, b) => a - b)
   return {
     dpr: devicePixelRatio,
     width,
@@ -125,8 +135,12 @@ window.sample = async (): Promise<object> => {
     reports,
     up,
     down,
-    p50: times[36],
-    p95: times[68],
+    idleFrameP50: idle[9],
+    idleFrameP95: idle[18],
+    writeP50: writes[35],
+    writeP95: writes[68],
+    writeToNextFrameP50: times[35],
+    writeToNextFrameP95: times[68],
     lastSync: term.modes.synchronizedOutputMode
   }
 }

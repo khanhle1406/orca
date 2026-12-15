@@ -1,0 +1,4084 @@
+{
+  "workflow": "https://github.com/khanhle1406/orca/actions/runs/49492626215/job/152362766364",
+  "capture": "https://github.com/khanhle1406/orca/tree/099b9b480a5066fd5b44d94c21b8b528152ddf37/.github/issue-47463",
+  "artifactSha256": "9e99f1872aeebfcd68e34a840f760a8640daae45424fb28bafac165d4947db62",
+  "environment": "Windows 11 ARM64, hidden Electron 45.6.1, 125% scaling, 64 x 20 terminal, 3 synthetic 1080 x 450 PNGs. Simulated terminal output, not a live Codex CLI session or a physical display.",
+  "input": "Same runner in separate processes. 30 one-row wheel reports per second for 4 seconds, then 60 per second for 4 seconds. Three round trips of 60 rows each way. The renderer records actual dispatch times against the common planned schedule. It does not wait for a redraw between reports.",
+  "measurement": "An independent binary clock in the top margin identifies each requestAnimationFrame. The unused final terminal column carries the scroll sequence number. Both markers are cropped in the MP4. An update is the first paint event containing a new scroll sequence number. A gap is elapsed wall-clock time between these updates. Percentiles use nearest rank. A coalesced update can skip positions. This is not a count of lost GPU frames.",
+  "editing": "Zero is the start of the wheel schedule, 0.691 seconds into the video. A common 9 ms sampling phase after each 60 Hz boundary preserves all 480 input-period surface ticks on both sides. Each 60 Hz video sample holds the most recent captured surface on each side. No interpolation, speed changes or position matching. The graphs use original capture timestamps. Verified all observed position IDs are represented in the edit. The closing card lasts 4.5 seconds.",
+  "output": {
+    "video": {
+      "codec_name": "h264",
+      "width": 1920,
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "duration": "14.366667",
+      "nb_frames": "862"
+    },
+    "samples": [
+      {
+        "side": "before",
+        "onSurface": 79,
+        "inVideo": 79
+      },
+      {
+        "side": "after",
+        "onSurface": 360,
+        "inVideo": 360
+      }
+    ],
+    "framesChecked": 862,
+    "pairedImages": 592
+  },
+  "measurements": [
+    {
+      "side": "before",
+      "revision": "6fd698865263b05d4076c60125310a72848fcc3c",
+      "ticks": 612,
+      "missingTickIds": 0,
+      "paintEvents": 1225,
+      "identicalAdjacentJpegs": 612,
+      "uniqueTicksDuringInput": 480,
+      "up": 180,
+      "down": 180,
+      "actualVsScheduledInputMs": {
+        "n": 360,
+        "p50": 1.3,
+        "p95": 5.53,
+        "max": 15.67
+      },
+      "encodeJpegMs": {
+        "n": 1225,
+        "p50": 1.59,
+        "p95": 2.11,
+        "max": 6.83
+      },
+      "distinctUpdates": 79,
+      "updateIntervalsMs": {
+        "n": 78,
+        "p50": 33.63,
+        "p95": 167.42,
+        "max": 4433.5
+      },
+      "first120IntervalsMs": {
+        "n": 76,
+        "p50": 33.63,
+        "p95": 165.97,
+        "max": 283.79
+      },
+      "last240IntervalsMs": {
+        "n": 2,
+        "p50": 16.07,
+        "p95": 4433.5,
+        "max": 4433.5
+      },
+      "longestGapInVideoSeconds": [4.70255029296875, 9.136047607421874],
+      "lastUpdateMs": 8445.047607421875,
+      "lastDispatchToFinalUpdateMs": 457.4476074218983,
+      "createImageBitmapCalls": 1368,
+      "redraws": [
+        {
+          "step": 1,
+          "offset": 1,
+          "scheduledMs": 0,
+          "dispatchedMs": 9,
+          "paintedMs": 31.412841796875,
+          "sourceFile": "123.jpg",
+          "tick": 62
+        },
+        {
+          "step": 4,
+          "offset": 4,
+          "scheduledMs": 100,
+          "dispatchedMs": 101.09999999997672,
+          "paintedMs": 131.02783203125,
+          "sourceFile": "135.jpg",
+          "tick": 68
+        },
+        {
+          "step": 5,
+          "offset": 5,
+          "scheduledMs": 133.33333333333334,
+          "dispatchedMs": 137.90000000002328,
+          "paintedMs": 164.080078125,
+          "sourceFile": "139.jpg",
+          "tick": 70
+        },
+        {
+          "step": 6,
+          "offset": 6,
+          "scheduledMs": 166.66666666666666,
+          "dispatchedMs": 167,
+          "paintedMs": 196.181396484375,
+          "sourceFile": "143.jpg",
+          "tick": 72
+        },
+        {
+          "step": 7,
+          "offset": 7,
+          "scheduledMs": 200,
+          "dispatchedMs": 201.40000000002328,
+          "paintedMs": 229.151123046875,
+          "sourceFile": "147.jpg",
+          "tick": 74
+        },
+        {
+          "step": 8,
+          "offset": 8,
+          "scheduledMs": 233.33333333333334,
+          "dispatchedMs": 238,
+          "paintedMs": 262.7841796875,
+          "sourceFile": "151.jpg",
+          "tick": 76
+        },
+        {
+          "step": 9,
+          "offset": 9,
+          "scheduledMs": 266.6666666666667,
+          "dispatchedMs": 271.5999999999767,
+          "paintedMs": 295.41650390625,
+          "sourceFile": "155.jpg",
+          "tick": 78
+        },
+        {
+          "step": 10,
+          "offset": 10,
+          "scheduledMs": 300,
+          "dispatchedMs": 301.30000000004657,
+          "paintedMs": 329.463134765625,
+          "sourceFile": "159.jpg",
+          "tick": 80
+        },
+        {
+          "step": 11,
+          "offset": 11,
+          "scheduledMs": 333.3333333333333,
+          "dispatchedMs": 333.4000000000233,
+          "paintedMs": 363.878662109375,
+          "sourceFile": "163.jpg",
+          "tick": 82
+        },
+        {
+          "step": 12,
+          "offset": 12,
+          "scheduledMs": 366.6666666666667,
+          "dispatchedMs": 366.9000000000233,
+          "paintedMs": 395.93310546875,
+          "sourceFile": "167.jpg",
+          "tick": 84
+        },
+        {
+          "step": 13,
+          "offset": 13,
+          "scheduledMs": 400,
+          "dispatchedMs": 401.30000000004657,
+          "paintedMs": 429.074951171875,
+          "sourceFile": "171.jpg",
+          "tick": 86
+        },
+        {
+          "step": 14,
+          "offset": 14,
+          "scheduledMs": 433.3333333333333,
+          "dispatchedMs": 438.4000000000233,
+          "paintedMs": 463.57568359375,
+          "sourceFile": "175.jpg",
+          "tick": 88
+        },
+        {
+          "step": 15,
+          "offset": 15,
+          "scheduledMs": 466.6666666666667,
+          "dispatchedMs": 467.4000000000233,
+          "paintedMs": 495.5166015625,
+          "sourceFile": "179.jpg",
+          "tick": 90
+        },
+        {
+          "step": 20,
+          "offset": 20,
+          "scheduledMs": 633.3333333333334,
+          "dispatchedMs": 633.6999999999534,
+          "paintedMs": 662.9404296875,
+          "sourceFile": "199.jpg",
+          "tick": 100
+        },
+        {
+          "step": 26,
+          "offset": 26,
+          "scheduledMs": 833.3333333333334,
+          "dispatchedMs": 835,
+          "paintedMs": 862.482421875,
+          "sourceFile": "223.jpg",
+          "tick": 112
+        },
+        {
+          "step": 29,
+          "offset": 29,
+          "scheduledMs": 933.3333333333334,
+          "dispatchedMs": 934,
+          "paintedMs": 962.949951171875,
+          "sourceFile": "235.jpg",
+          "tick": 118
+        },
+        {
+          "step": 34,
+          "offset": 34,
+          "scheduledMs": 1100,
+          "dispatchedMs": 1101.8000000000466,
+          "paintedMs": 1128.921630859375,
+          "sourceFile": "255.jpg",
+          "tick": 128
+        },
+        {
+          "step": 37,
+          "offset": 37,
+          "scheduledMs": 1200,
+          "dispatchedMs": 1201,
+          "paintedMs": 1245.30126953125,
+          "sourceFile": "269.jpg",
+          "tick": 135
+        },
+        {
+          "step": 40,
+          "offset": 40,
+          "scheduledMs": 1300,
+          "dispatchedMs": 1300.0999999999767,
+          "paintedMs": 1329.802734375,
+          "sourceFile": "279.jpg",
+          "tick": 140
+        },
+        {
+          "step": 43,
+          "offset": 43,
+          "scheduledMs": 1400,
+          "dispatchedMs": 1400.0999999999767,
+          "paintedMs": 1429.2861328125,
+          "sourceFile": "291.jpg",
+          "tick": 146
+        },
+        {
+          "step": 45,
+          "offset": 45,
+          "scheduledMs": 1466.6666666666667,
+          "dispatchedMs": 1471.5999999999767,
+          "paintedMs": 1495.097412109375,
+          "sourceFile": "299.jpg",
+          "tick": 150
+        },
+        {
+          "step": 46,
+          "offset": 46,
+          "scheduledMs": 1500,
+          "dispatchedMs": 1501,
+          "paintedMs": 1528.544677734375,
+          "sourceFile": "303.jpg",
+          "tick": 152
+        },
+        {
+          "step": 47,
+          "offset": 47,
+          "scheduledMs": 1533.3333333333333,
+          "dispatchedMs": 1533.8000000000466,
+          "paintedMs": 1562.564208984375,
+          "sourceFile": "307.jpg",
+          "tick": 154
+        },
+        {
+          "step": 48,
+          "offset": 48,
+          "scheduledMs": 1566.6666666666667,
+          "dispatchedMs": 1568,
+          "paintedMs": 1595.69482421875,
+          "sourceFile": "311.jpg",
+          "tick": 156
+        },
+        {
+          "step": 49,
+          "offset": 49,
+          "scheduledMs": 1600,
+          "dispatchedMs": 1604.5999999999767,
+          "paintedMs": 1628.331787109375,
+          "sourceFile": "315.jpg",
+          "tick": 158
+        },
+        {
+          "step": 50,
+          "offset": 50,
+          "scheduledMs": 1633.3333333333333,
+          "dispatchedMs": 1638.0999999999767,
+          "paintedMs": 1661.98876953125,
+          "sourceFile": "319.jpg",
+          "tick": 160
+        },
+        {
+          "step": 51,
+          "offset": 51,
+          "scheduledMs": 1666.6666666666667,
+          "dispatchedMs": 1666.6999999999534,
+          "paintedMs": 1696.78173828125,
+          "sourceFile": "323.jpg",
+          "tick": 162
+        },
+        {
+          "step": 52,
+          "offset": 52,
+          "scheduledMs": 1700,
+          "dispatchedMs": 1702,
+          "paintedMs": 1729.234375,
+          "sourceFile": "327.jpg",
+          "tick": 164
+        },
+        {
+          "step": 53,
+          "offset": 53,
+          "scheduledMs": 1733.3333333333333,
+          "dispatchedMs": 1734,
+          "paintedMs": 1762.73583984375,
+          "sourceFile": "331.jpg",
+          "tick": 166
+        },
+        {
+          "step": 54,
+          "offset": 54,
+          "scheduledMs": 1766.6666666666667,
+          "dispatchedMs": 1767.9000000000233,
+          "paintedMs": 1796.55029296875,
+          "sourceFile": "335.jpg",
+          "tick": 168
+        },
+        {
+          "step": 55,
+          "offset": 55,
+          "scheduledMs": 1800,
+          "dispatchedMs": 1800.1999999999534,
+          "paintedMs": 1828.412109375,
+          "sourceFile": "339.jpg",
+          "tick": 170
+        },
+        {
+          "step": 56,
+          "offset": 56,
+          "scheduledMs": 1833.3333333333333,
+          "dispatchedMs": 1838.1999999999534,
+          "paintedMs": 1861.789306640625,
+          "sourceFile": "343.jpg",
+          "tick": 172
+        },
+        {
+          "step": 57,
+          "offset": 57,
+          "scheduledMs": 1866.6666666666667,
+          "dispatchedMs": 1866.6999999999534,
+          "paintedMs": 1895.377197265625,
+          "sourceFile": "347.jpg",
+          "tick": 174
+        },
+        {
+          "step": 58,
+          "offset": 58,
+          "scheduledMs": 1900,
+          "dispatchedMs": 1901.3000000000466,
+          "paintedMs": 1929.11962890625,
+          "sourceFile": "351.jpg",
+          "tick": 176
+        },
+        {
+          "step": 59,
+          "offset": 59,
+          "scheduledMs": 1933.3333333333333,
+          "dispatchedMs": 1938,
+          "paintedMs": 1945.102294921875,
+          "sourceFile": "353.jpg",
+          "tick": 177
+        },
+        {
+          "step": 60,
+          "offset": 60,
+          "scheduledMs": 1966.6666666666667,
+          "dispatchedMs": 1967.1999999999534,
+          "paintedMs": 1978.331787109375,
+          "sourceFile": "357.jpg",
+          "tick": 179
+        },
+        {
+          "step": 61,
+          "offset": 59,
+          "scheduledMs": 2000,
+          "dispatchedMs": 2008.8000000000466,
+          "paintedMs": 2028.3779296875,
+          "sourceFile": "363.jpg",
+          "tick": 182
+        },
+        {
+          "step": 62,
+          "offset": 58,
+          "scheduledMs": 2033.3333333333333,
+          "dispatchedMs": 2034.1999999999534,
+          "paintedMs": 2063.105712890625,
+          "sourceFile": "367.jpg",
+          "tick": 184
+        },
+        {
+          "step": 63,
+          "offset": 57,
+          "scheduledMs": 2066.6666666666665,
+          "dispatchedMs": 2067.6999999999534,
+          "paintedMs": 2095.77294921875,
+          "sourceFile": "371.jpg",
+          "tick": 186
+        },
+        {
+          "step": 64,
+          "offset": 56,
+          "scheduledMs": 2100,
+          "dispatchedMs": 2104.6999999999534,
+          "paintedMs": 2139.0029296875,
+          "sourceFile": "375.jpg",
+          "tick": 188
+        },
+        {
+          "step": 65,
+          "offset": 55,
+          "scheduledMs": 2133.3333333333335,
+          "dispatchedMs": 2133.5,
+          "paintedMs": 2161.945068359375,
+          "sourceFile": "379.jpg",
+          "tick": 190
+        },
+        {
+          "step": 66,
+          "offset": 54,
+          "scheduledMs": 2166.6666666666665,
+          "dispatchedMs": 2167,
+          "paintedMs": 2195.56689453125,
+          "sourceFile": "383.jpg",
+          "tick": 192
+        },
+        {
+          "step": 67,
+          "offset": 53,
+          "scheduledMs": 2200,
+          "dispatchedMs": 2201.5,
+          "paintedMs": 2228.55859375,
+          "sourceFile": "387.jpg",
+          "tick": 194
+        },
+        {
+          "step": 68,
+          "offset": 52,
+          "scheduledMs": 2233.3333333333335,
+          "dispatchedMs": 2233.4000000000233,
+          "paintedMs": 2262.375244140625,
+          "sourceFile": "391.jpg",
+          "tick": 196
+        },
+        {
+          "step": 69,
+          "offset": 51,
+          "scheduledMs": 2266.6666666666665,
+          "dispatchedMs": 2267.5,
+          "paintedMs": 2295.204833984375,
+          "sourceFile": "395.jpg",
+          "tick": 198
+        },
+        {
+          "step": 70,
+          "offset": 50,
+          "scheduledMs": 2300,
+          "dispatchedMs": 2300.4000000000233,
+          "paintedMs": 2328.958251953125,
+          "sourceFile": "399.jpg",
+          "tick": 200
+        },
+        {
+          "step": 71,
+          "offset": 49,
+          "scheduledMs": 2333.3333333333335,
+          "dispatchedMs": 2335.4000000000233,
+          "paintedMs": 2362.70751953125,
+          "sourceFile": "403.jpg",
+          "tick": 202
+        },
+        {
+          "step": 72,
+          "offset": 48,
+          "scheduledMs": 2366.6666666666665,
+          "dispatchedMs": 2371.5999999999767,
+          "paintedMs": 2394.944091796875,
+          "sourceFile": "407.jpg",
+          "tick": 204
+        },
+        {
+          "step": 73,
+          "offset": 47,
+          "scheduledMs": 2400,
+          "dispatchedMs": 2400.8000000000466,
+          "paintedMs": 2433.784912109375,
+          "sourceFile": "411.jpg",
+          "tick": 206
+        },
+        {
+          "step": 74,
+          "offset": 46,
+          "scheduledMs": 2433.3333333333335,
+          "dispatchedMs": 2434.5,
+          "paintedMs": 2462.138671875,
+          "sourceFile": "415.jpg",
+          "tick": 208
+        },
+        {
+          "step": 75,
+          "offset": 45,
+          "scheduledMs": 2466.6666666666665,
+          "dispatchedMs": 2471,
+          "paintedMs": 2495.3134765625,
+          "sourceFile": "419.jpg",
+          "tick": 210
+        },
+        {
+          "step": 76,
+          "offset": 44,
+          "scheduledMs": 2500,
+          "dispatchedMs": 2500.1999999999534,
+          "paintedMs": 2528.45361328125,
+          "sourceFile": "423.jpg",
+          "tick": 212
+        },
+        {
+          "step": 77,
+          "offset": 43,
+          "scheduledMs": 2533.3333333333335,
+          "dispatchedMs": 2533.9000000000233,
+          "paintedMs": 2561.648681640625,
+          "sourceFile": "427.jpg",
+          "tick": 214
+        },
+        {
+          "step": 78,
+          "offset": 42,
+          "scheduledMs": 2566.6666666666665,
+          "dispatchedMs": 2567.3000000000466,
+          "paintedMs": 2595.905517578125,
+          "sourceFile": "431.jpg",
+          "tick": 216
+        },
+        {
+          "step": 80,
+          "offset": 40,
+          "scheduledMs": 2633.3333333333335,
+          "dispatchedMs": 2633.5999999999767,
+          "paintedMs": 2679.290771484375,
+          "sourceFile": "441.jpg",
+          "tick": 221
+        },
+        {
+          "step": 83,
+          "offset": 37,
+          "scheduledMs": 2733.3333333333335,
+          "dispatchedMs": 2733.8000000000466,
+          "paintedMs": 2779.875,
+          "sourceFile": "453.jpg",
+          "tick": 227
+        },
+        {
+          "step": 88,
+          "offset": 32,
+          "scheduledMs": 2900,
+          "dispatchedMs": 2900.5,
+          "paintedMs": 2928.477783203125,
+          "sourceFile": "471.jpg",
+          "tick": 236
+        },
+        {
+          "step": 89,
+          "offset": 31,
+          "scheduledMs": 2933.3333333333335,
+          "dispatchedMs": 2934.1999999999534,
+          "paintedMs": 2962.221923828125,
+          "sourceFile": "475.jpg",
+          "tick": 238
+        },
+        {
+          "step": 91,
+          "offset": 29,
+          "scheduledMs": 3000,
+          "dispatchedMs": 3000.8000000000466,
+          "paintedMs": 3045.302734375,
+          "sourceFile": "485.jpg",
+          "tick": 243
+        },
+        {
+          "step": 100,
+          "offset": 20,
+          "scheduledMs": 3300,
+          "dispatchedMs": 3300.8000000000466,
+          "paintedMs": 3329.09033203125,
+          "sourceFile": "519.jpg",
+          "tick": 260
+        },
+        {
+          "step": 101,
+          "offset": 19,
+          "scheduledMs": 3333.3333333333335,
+          "dispatchedMs": 3334.8000000000466,
+          "paintedMs": 3362.541259765625,
+          "sourceFile": "523.jpg",
+          "tick": 262
+        },
+        {
+          "step": 105,
+          "offset": 15,
+          "scheduledMs": 3466.6666666666665,
+          "dispatchedMs": 3471.5999999999767,
+          "paintedMs": 3495.438232421875,
+          "sourceFile": "539.jpg",
+          "tick": 270
+        },
+        {
+          "step": 106,
+          "offset": 14,
+          "scheduledMs": 3500,
+          "dispatchedMs": 3500.1999999999534,
+          "paintedMs": 3528.53466796875,
+          "sourceFile": "543.jpg",
+          "tick": 272
+        },
+        {
+          "step": 107,
+          "offset": 13,
+          "scheduledMs": 3533.3333333333335,
+          "dispatchedMs": 3533.8000000000466,
+          "paintedMs": 3561.422607421875,
+          "sourceFile": "547.jpg",
+          "tick": 274
+        },
+        {
+          "step": 108,
+          "offset": 12,
+          "scheduledMs": 3566.6666666666665,
+          "dispatchedMs": 3567.6999999999534,
+          "paintedMs": 3595.438720703125,
+          "sourceFile": "551.jpg",
+          "tick": 276
+        },
+        {
+          "step": 109,
+          "offset": 11,
+          "scheduledMs": 3600,
+          "dispatchedMs": 3600.6999999999534,
+          "paintedMs": 3629.2314453125,
+          "sourceFile": "555.jpg",
+          "tick": 278
+        },
+        {
+          "step": 110,
+          "offset": 10,
+          "scheduledMs": 3633.3333333333335,
+          "dispatchedMs": 3634.8000000000466,
+          "paintedMs": 3662.693603515625,
+          "sourceFile": "559.jpg",
+          "tick": 280
+        },
+        {
+          "step": 111,
+          "offset": 9,
+          "scheduledMs": 3666.6666666666665,
+          "dispatchedMs": 3671.5999999999767,
+          "paintedMs": 3694.961669921875,
+          "sourceFile": "563.jpg",
+          "tick": 282
+        },
+        {
+          "step": 112,
+          "offset": 8,
+          "scheduledMs": 3700,
+          "dispatchedMs": 3700.8000000000466,
+          "paintedMs": 3728.6884765625,
+          "sourceFile": "567.jpg",
+          "tick": 284
+        },
+        {
+          "step": 113,
+          "offset": 7,
+          "scheduledMs": 3733.3333333333335,
+          "dispatchedMs": 3733.9000000000233,
+          "paintedMs": 3762.33251953125,
+          "sourceFile": "571.jpg",
+          "tick": 286
+        },
+        {
+          "step": 114,
+          "offset": 6,
+          "scheduledMs": 3766.6666666666665,
+          "dispatchedMs": 3767.5999999999767,
+          "paintedMs": 3795.710205078125,
+          "sourceFile": "575.jpg",
+          "tick": 288
+        },
+        {
+          "step": 115,
+          "offset": 5,
+          "scheduledMs": 3800,
+          "dispatchedMs": 3800.6999999999534,
+          "paintedMs": 3829.510986328125,
+          "sourceFile": "579.jpg",
+          "tick": 290
+        },
+        {
+          "step": 116,
+          "offset": 4,
+          "scheduledMs": 3833.3333333333335,
+          "dispatchedMs": 3835,
+          "paintedMs": 3862.32177734375,
+          "sourceFile": "583.jpg",
+          "tick": 292
+        },
+        {
+          "step": 117,
+          "offset": 3,
+          "scheduledMs": 3866.6666666666665,
+          "dispatchedMs": 3867.1999999999534,
+          "paintedMs": 3895.635498046875,
+          "sourceFile": "587.jpg",
+          "tick": 294
+        },
+        {
+          "step": 118,
+          "offset": 2,
+          "scheduledMs": 3900,
+          "dispatchedMs": 3900.5999999999767,
+          "paintedMs": 3929.086181640625,
+          "sourceFile": "591.jpg",
+          "tick": 296
+        },
+        {
+          "step": 119,
+          "offset": 1,
+          "scheduledMs": 3933.3333333333335,
+          "dispatchedMs": 3933.9000000000233,
+          "paintedMs": 3945.21630859375,
+          "sourceFile": "593.jpg",
+          "tick": 297
+        },
+        {
+          "step": 120,
+          "offset": 0,
+          "scheduledMs": 3966.6666666666665,
+          "dispatchedMs": 3975.5,
+          "paintedMs": 3995.482177734375,
+          "sourceFile": "599.jpg",
+          "tick": 300
+        },
+        {
+          "step": 121,
+          "offset": 1,
+          "scheduledMs": 4000,
+          "dispatchedMs": 4000.3000000000466,
+          "paintedMs": 4011.55029296875,
+          "sourceFile": "601.jpg",
+          "tick": 301
+        },
+        {
+          "step": 360,
+          "offset": 0,
+          "scheduledMs": 7983.333333333334,
+          "dispatchedMs": 7987.599999999977,
+          "paintedMs": 8445.047607421875,
+          "sourceFile": "1133.jpg",
+          "tick": 567
+        }
+      ]
+    },
+    {
+      "side": "after",
+      "revision": "fa844452684979661aa45d8a7b06cd6c63ee1e4f",
+      "ticks": 602,
+      "missingTickIds": 0,
+      "paintEvents": 1205,
+      "identicalAdjacentJpegs": 602,
+      "uniqueTicksDuringInput": 480,
+      "up": 180,
+      "down": 180,
+      "actualVsScheduledInputMs": {
+        "n": 360,
+        "p50": 0.77,
+        "p95": 9.77,
+        "max": 11.43
+      },
+      "encodeJpegMs": {
+        "n": 1205,
+        "p50": 1.82,
+        "p95": 2.11,
+        "max": 3.85
+      },
+      "distinctUpdates": 360,
+      "updateIntervalsMs": {
+        "n": 359,
+        "p50": 16.99,
+        "p95": 49.62,
+        "max": 59.86
+      },
+      "first120IntervalsMs": {
+        "n": 119,
+        "p50": 33.39,
+        "p95": 50.58,
+        "max": 59.86
+      },
+      "last240IntervalsMs": {
+        "n": 240,
+        "p50": 16.59,
+        "p95": 18.15,
+        "max": 31.66
+      },
+      "longestGapInVideoSeconds": [0.70585302734375, 0.765713623046875],
+      "lastUpdateMs": 7996.755615234375,
+      "lastDispatchToFinalUpdateMs": 12.755615234375,
+      "createImageBitmapCalls": 4,
+      "redraws": [
+        {
+          "step": 1,
+          "offset": 1,
+          "scheduledMs": 0,
+          "dispatchedMs": 3.699999999953434,
+          "paintedMs": 14.85302734375,
+          "sourceFile": "121.jpg",
+          "tick": 61
+        },
+        {
+          "step": 2,
+          "offset": 2,
+          "scheduledMs": 33.333333333333336,
+          "dispatchedMs": 34,
+          "paintedMs": 74.713623046875,
+          "sourceFile": "127.jpg",
+          "tick": 64
+        },
+        {
+          "step": 3,
+          "offset": 3,
+          "scheduledMs": 66.66666666666667,
+          "dispatchedMs": 71.19999999995343,
+          "paintedMs": 81.443359375,
+          "sourceFile": "129.jpg",
+          "tick": 65
+        },
+        {
+          "step": 4,
+          "offset": 4,
+          "scheduledMs": 100,
+          "dispatchedMs": 100.5,
+          "paintedMs": 113.9599609375,
+          "sourceFile": "133.jpg",
+          "tick": 67
+        },
+        {
+          "step": 5,
+          "offset": 5,
+          "scheduledMs": 133.33333333333334,
+          "dispatchedMs": 133.40000000002328,
+          "paintedMs": 147.04638671875,
+          "sourceFile": "137.jpg",
+          "tick": 69
+        },
+        {
+          "step": 6,
+          "offset": 6,
+          "scheduledMs": 166.66666666666666,
+          "dispatchedMs": 167,
+          "paintedMs": 180.87109375,
+          "sourceFile": "141.jpg",
+          "tick": 71
+        },
+        {
+          "step": 7,
+          "offset": 7,
+          "scheduledMs": 200,
+          "dispatchedMs": 204.59999999997672,
+          "paintedMs": 214.798583984375,
+          "sourceFile": "145.jpg",
+          "tick": 73
+        },
+        {
+          "step": 8,
+          "offset": 8,
+          "scheduledMs": 233.33333333333334,
+          "dispatchedMs": 233.69999999995343,
+          "paintedMs": 253.57763671875,
+          "sourceFile": "149.jpg",
+          "tick": 75
+        },
+        {
+          "step": 9,
+          "offset": 9,
+          "scheduledMs": 266.6666666666667,
+          "dispatchedMs": 266.80000000004657,
+          "paintedMs": 280.940185546875,
+          "sourceFile": "153.jpg",
+          "tick": 77
+        },
+        {
+          "step": 10,
+          "offset": 10,
+          "scheduledMs": 300,
+          "dispatchedMs": 300,
+          "paintedMs": 314.245361328125,
+          "sourceFile": "157.jpg",
+          "tick": 79
+        },
+        {
+          "step": 11,
+          "offset": 11,
+          "scheduledMs": 333.3333333333333,
+          "dispatchedMs": 333.5,
+          "paintedMs": 347.247314453125,
+          "sourceFile": "161.jpg",
+          "tick": 81
+        },
+        {
+          "step": 12,
+          "offset": 12,
+          "scheduledMs": 366.6666666666667,
+          "dispatchedMs": 372.9000000000233,
+          "paintedMs": 380.942138671875,
+          "sourceFile": "165.jpg",
+          "tick": 83
+        },
+        {
+          "step": 13,
+          "offset": 13,
+          "scheduledMs": 400,
+          "dispatchedMs": 400.4000000000233,
+          "paintedMs": 414.336669921875,
+          "sourceFile": "169.jpg",
+          "tick": 85
+        },
+        {
+          "step": 14,
+          "offset": 14,
+          "scheduledMs": 433.3333333333333,
+          "dispatchedMs": 433.4000000000233,
+          "paintedMs": 448.08837890625,
+          "sourceFile": "173.jpg",
+          "tick": 87
+        },
+        {
+          "step": 15,
+          "offset": 15,
+          "scheduledMs": 466.6666666666667,
+          "dispatchedMs": 467.19999999995343,
+          "paintedMs": 480.2783203125,
+          "sourceFile": "177.jpg",
+          "tick": 89
+        },
+        {
+          "step": 16,
+          "offset": 16,
+          "scheduledMs": 500,
+          "dispatchedMs": 500.5999999999767,
+          "paintedMs": 530.674072265625,
+          "sourceFile": "183.jpg",
+          "tick": 92
+        },
+        {
+          "step": 17,
+          "offset": 17,
+          "scheduledMs": 533.3333333333334,
+          "dispatchedMs": 533.9000000000233,
+          "paintedMs": 546.756591796875,
+          "sourceFile": "185.jpg",
+          "tick": 93
+        },
+        {
+          "step": 18,
+          "offset": 18,
+          "scheduledMs": 566.6666666666666,
+          "dispatchedMs": 577.0999999999767,
+          "paintedMs": 597.44140625,
+          "sourceFile": "191.jpg",
+          "tick": 96
+        },
+        {
+          "step": 19,
+          "offset": 19,
+          "scheduledMs": 600,
+          "dispatchedMs": 603.5999999999767,
+          "paintedMs": 614.060302734375,
+          "sourceFile": "193.jpg",
+          "tick": 97
+        },
+        {
+          "step": 20,
+          "offset": 20,
+          "scheduledMs": 633.3333333333334,
+          "dispatchedMs": 637.5999999999767,
+          "paintedMs": 646.887451171875,
+          "sourceFile": "197.jpg",
+          "tick": 99
+        },
+        {
+          "step": 21,
+          "offset": 21,
+          "scheduledMs": 666.6666666666666,
+          "dispatchedMs": 667.1999999999534,
+          "paintedMs": 681.076171875,
+          "sourceFile": "201.jpg",
+          "tick": 101
+        },
+        {
+          "step": 22,
+          "offset": 22,
+          "scheduledMs": 700,
+          "dispatchedMs": 700.6999999999534,
+          "paintedMs": 715.0537109375,
+          "sourceFile": "205.jpg",
+          "tick": 103
+        },
+        {
+          "step": 23,
+          "offset": 23,
+          "scheduledMs": 733.3333333333334,
+          "dispatchedMs": 734.1999999999534,
+          "paintedMs": 748.5185546875,
+          "sourceFile": "209.jpg",
+          "tick": 105
+        },
+        {
+          "step": 24,
+          "offset": 24,
+          "scheduledMs": 766.6666666666666,
+          "dispatchedMs": 777.0999999999767,
+          "paintedMs": 797.282958984375,
+          "sourceFile": "215.jpg",
+          "tick": 108
+        },
+        {
+          "step": 25,
+          "offset": 25,
+          "scheduledMs": 800,
+          "dispatchedMs": 800.5999999999767,
+          "paintedMs": 814.769775390625,
+          "sourceFile": "217.jpg",
+          "tick": 109
+        },
+        {
+          "step": 26,
+          "offset": 26,
+          "scheduledMs": 833.3333333333334,
+          "dispatchedMs": 834.3000000000466,
+          "paintedMs": 847.460693359375,
+          "sourceFile": "221.jpg",
+          "tick": 111
+        },
+        {
+          "step": 27,
+          "offset": 27,
+          "scheduledMs": 866.6666666666666,
+          "dispatchedMs": 871,
+          "paintedMs": 880.95654296875,
+          "sourceFile": "225.jpg",
+          "tick": 113
+        },
+        {
+          "step": 28,
+          "offset": 28,
+          "scheduledMs": 900,
+          "dispatchedMs": 900.4000000000233,
+          "paintedMs": 914.84423828125,
+          "sourceFile": "229.jpg",
+          "tick": 115
+        },
+        {
+          "step": 29,
+          "offset": 29,
+          "scheduledMs": 933.3333333333334,
+          "dispatchedMs": 943.8000000000466,
+          "paintedMs": 965.423095703125,
+          "sourceFile": "235.jpg",
+          "tick": 118
+        },
+        {
+          "step": 30,
+          "offset": 30,
+          "scheduledMs": 966.6666666666666,
+          "dispatchedMs": 966.6999999999534,
+          "paintedMs": 984.218505859375,
+          "sourceFile": "237.jpg",
+          "tick": 119
+        },
+        {
+          "step": 31,
+          "offset": 31,
+          "scheduledMs": 1000,
+          "dispatchedMs": 1000.0999999999767,
+          "paintedMs": 1014.5068359375,
+          "sourceFile": "241.jpg",
+          "tick": 121
+        },
+        {
+          "step": 32,
+          "offset": 32,
+          "scheduledMs": 1033.3333333333333,
+          "dispatchedMs": 1034.0999999999767,
+          "paintedMs": 1047.49462890625,
+          "sourceFile": "245.jpg",
+          "tick": 123
+        },
+        {
+          "step": 33,
+          "offset": 33,
+          "scheduledMs": 1066.6666666666667,
+          "dispatchedMs": 1076.3000000000466,
+          "paintedMs": 1097.777099609375,
+          "sourceFile": "251.jpg",
+          "tick": 126
+        },
+        {
+          "step": 34,
+          "offset": 34,
+          "scheduledMs": 1100,
+          "dispatchedMs": 1100.5999999999767,
+          "paintedMs": 1114.277099609375,
+          "sourceFile": "253.jpg",
+          "tick": 127
+        },
+        {
+          "step": 35,
+          "offset": 35,
+          "scheduledMs": 1133.3333333333333,
+          "dispatchedMs": 1134.5999999999767,
+          "paintedMs": 1147.010009765625,
+          "sourceFile": "257.jpg",
+          "tick": 129
+        },
+        {
+          "step": 36,
+          "offset": 36,
+          "scheduledMs": 1166.6666666666667,
+          "dispatchedMs": 1167,
+          "paintedMs": 1180.915771484375,
+          "sourceFile": "261.jpg",
+          "tick": 131
+        },
+        {
+          "step": 37,
+          "offset": 37,
+          "scheduledMs": 1200,
+          "dispatchedMs": 1200.5,
+          "paintedMs": 1214.595458984375,
+          "sourceFile": "265.jpg",
+          "tick": 133
+        },
+        {
+          "step": 38,
+          "offset": 38,
+          "scheduledMs": 1233.3333333333333,
+          "dispatchedMs": 1243.9000000000233,
+          "paintedMs": 1265.0341796875,
+          "sourceFile": "271.jpg",
+          "tick": 136
+        },
+        {
+          "step": 39,
+          "offset": 39,
+          "scheduledMs": 1266.6666666666667,
+          "dispatchedMs": 1267.3000000000466,
+          "paintedMs": 1280.66357421875,
+          "sourceFile": "273.jpg",
+          "tick": 137
+        },
+        {
+          "step": 40,
+          "offset": 40,
+          "scheduledMs": 1300,
+          "dispatchedMs": 1310.3000000000466,
+          "paintedMs": 1330.54931640625,
+          "sourceFile": "279.jpg",
+          "tick": 140
+        },
+        {
+          "step": 41,
+          "offset": 41,
+          "scheduledMs": 1333.3333333333333,
+          "dispatchedMs": 1337.4000000000233,
+          "paintedMs": 1347.31591796875,
+          "sourceFile": "281.jpg",
+          "tick": 141
+        },
+        {
+          "step": 42,
+          "offset": 42,
+          "scheduledMs": 1366.6666666666667,
+          "dispatchedMs": 1371.3000000000466,
+          "paintedMs": 1379.968994140625,
+          "sourceFile": "285.jpg",
+          "tick": 143
+        },
+        {
+          "step": 43,
+          "offset": 43,
+          "scheduledMs": 1400,
+          "dispatchedMs": 1400,
+          "paintedMs": 1413.659912109375,
+          "sourceFile": "289.jpg",
+          "tick": 145
+        },
+        {
+          "step": 44,
+          "offset": 44,
+          "scheduledMs": 1433.3333333333333,
+          "dispatchedMs": 1434,
+          "paintedMs": 1447.546875,
+          "sourceFile": "293.jpg",
+          "tick": 147
+        },
+        {
+          "step": 45,
+          "offset": 45,
+          "scheduledMs": 1466.6666666666667,
+          "dispatchedMs": 1476.9000000000233,
+          "paintedMs": 1497.41845703125,
+          "sourceFile": "299.jpg",
+          "tick": 150
+        },
+        {
+          "step": 46,
+          "offset": 46,
+          "scheduledMs": 1500,
+          "dispatchedMs": 1504.6999999999534,
+          "paintedMs": 1515.025634765625,
+          "sourceFile": "301.jpg",
+          "tick": 151
+        },
+        {
+          "step": 47,
+          "offset": 47,
+          "scheduledMs": 1533.3333333333333,
+          "dispatchedMs": 1533.5,
+          "paintedMs": 1546.991943359375,
+          "sourceFile": "305.jpg",
+          "tick": 153
+        },
+        {
+          "step": 48,
+          "offset": 48,
+          "scheduledMs": 1566.6666666666667,
+          "dispatchedMs": 1567.4000000000233,
+          "paintedMs": 1581.01708984375,
+          "sourceFile": "309.jpg",
+          "tick": 155
+        },
+        {
+          "step": 49,
+          "offset": 49,
+          "scheduledMs": 1600,
+          "dispatchedMs": 1610.1999999999534,
+          "paintedMs": 1630.370849609375,
+          "sourceFile": "315.jpg",
+          "tick": 158
+        },
+        {
+          "step": 50,
+          "offset": 50,
+          "scheduledMs": 1633.3333333333333,
+          "dispatchedMs": 1633.5999999999767,
+          "paintedMs": 1647.013916015625,
+          "sourceFile": "317.jpg",
+          "tick": 159
+        },
+        {
+          "step": 51,
+          "offset": 51,
+          "scheduledMs": 1666.6666666666667,
+          "dispatchedMs": 1677.3000000000466,
+          "paintedMs": 1698.05126953125,
+          "sourceFile": "323.jpg",
+          "tick": 162
+        },
+        {
+          "step": 52,
+          "offset": 52,
+          "scheduledMs": 1700,
+          "dispatchedMs": 1700.3000000000466,
+          "paintedMs": 1714.330810546875,
+          "sourceFile": "325.jpg",
+          "tick": 163
+        },
+        {
+          "step": 53,
+          "offset": 53,
+          "scheduledMs": 1733.3333333333333,
+          "dispatchedMs": 1737.5999999999767,
+          "paintedMs": 1747.65673828125,
+          "sourceFile": "329.jpg",
+          "tick": 165
+        },
+        {
+          "step": 54,
+          "offset": 54,
+          "scheduledMs": 1766.6666666666667,
+          "dispatchedMs": 1767.4000000000233,
+          "paintedMs": 1780.38134765625,
+          "sourceFile": "333.jpg",
+          "tick": 167
+        },
+        {
+          "step": 55,
+          "offset": 55,
+          "scheduledMs": 1800,
+          "dispatchedMs": 1804.1999999999534,
+          "paintedMs": 1813.557373046875,
+          "sourceFile": "337.jpg",
+          "tick": 169
+        },
+        {
+          "step": 56,
+          "offset": 56,
+          "scheduledMs": 1833.3333333333333,
+          "dispatchedMs": 1838.3000000000466,
+          "paintedMs": 1846.513916015625,
+          "sourceFile": "341.jpg",
+          "tick": 171
+        },
+        {
+          "step": 57,
+          "offset": 57,
+          "scheduledMs": 1866.6666666666667,
+          "dispatchedMs": 1871.0999999999767,
+          "paintedMs": 1879.772705078125,
+          "sourceFile": "345.jpg",
+          "tick": 173
+        },
+        {
+          "step": 58,
+          "offset": 58,
+          "scheduledMs": 1900,
+          "dispatchedMs": 1900.5,
+          "paintedMs": 1913.322998046875,
+          "sourceFile": "349.jpg",
+          "tick": 175
+        },
+        {
+          "step": 59,
+          "offset": 59,
+          "scheduledMs": 1933.3333333333333,
+          "dispatchedMs": 1943.9000000000233,
+          "paintedMs": 1963.159912109375,
+          "sourceFile": "355.jpg",
+          "tick": 178
+        },
+        {
+          "step": 60,
+          "offset": 60,
+          "scheduledMs": 1966.6666666666667,
+          "dispatchedMs": 1971.4000000000233,
+          "paintedMs": 1979.619384765625,
+          "sourceFile": "357.jpg",
+          "tick": 179
+        },
+        {
+          "step": 61,
+          "offset": 59,
+          "scheduledMs": 2000,
+          "dispatchedMs": 2001.1999999999534,
+          "paintedMs": 2013.384765625,
+          "sourceFile": "361.jpg",
+          "tick": 181
+        },
+        {
+          "step": 62,
+          "offset": 58,
+          "scheduledMs": 2033.3333333333333,
+          "dispatchedMs": 2037.0999999999767,
+          "paintedMs": 2047.01708984375,
+          "sourceFile": "365.jpg",
+          "tick": 183
+        },
+        {
+          "step": 63,
+          "offset": 57,
+          "scheduledMs": 2066.6666666666665,
+          "dispatchedMs": 2067,
+          "paintedMs": 2082.116455078125,
+          "sourceFile": "369.jpg",
+          "tick": 185
+        },
+        {
+          "step": 64,
+          "offset": 56,
+          "scheduledMs": 2100,
+          "dispatchedMs": 2111.1999999999534,
+          "paintedMs": 2129.865234375,
+          "sourceFile": "375.jpg",
+          "tick": 188
+        },
+        {
+          "step": 65,
+          "offset": 55,
+          "scheduledMs": 2133.3333333333335,
+          "dispatchedMs": 2133.6999999999534,
+          "paintedMs": 2147.10791015625,
+          "sourceFile": "377.jpg",
+          "tick": 189
+        },
+        {
+          "step": 66,
+          "offset": 54,
+          "scheduledMs": 2166.6666666666665,
+          "dispatchedMs": 2171.5,
+          "paintedMs": 2180.576416015625,
+          "sourceFile": "381.jpg",
+          "tick": 191
+        },
+        {
+          "step": 67,
+          "offset": 53,
+          "scheduledMs": 2200,
+          "dispatchedMs": 2204.9000000000233,
+          "paintedMs": 2213.3662109375,
+          "sourceFile": "385.jpg",
+          "tick": 193
+        },
+        {
+          "step": 68,
+          "offset": 52,
+          "scheduledMs": 2233.3333333333335,
+          "dispatchedMs": 2237.8000000000466,
+          "paintedMs": 2246.96630859375,
+          "sourceFile": "389.jpg",
+          "tick": 195
+        },
+        {
+          "step": 69,
+          "offset": 51,
+          "scheduledMs": 2266.6666666666665,
+          "dispatchedMs": 2267.1999999999534,
+          "paintedMs": 2280.489501953125,
+          "sourceFile": "393.jpg",
+          "tick": 197
+        },
+        {
+          "step": 70,
+          "offset": 50,
+          "scheduledMs": 2300,
+          "dispatchedMs": 2300.5999999999767,
+          "paintedMs": 2314.489990234375,
+          "sourceFile": "397.jpg",
+          "tick": 199
+        },
+        {
+          "step": 71,
+          "offset": 49,
+          "scheduledMs": 2333.3333333333335,
+          "dispatchedMs": 2344,
+          "paintedMs": 2364.403564453125,
+          "sourceFile": "403.jpg",
+          "tick": 202
+        },
+        {
+          "step": 72,
+          "offset": 48,
+          "scheduledMs": 2366.6666666666665,
+          "dispatchedMs": 2366.6999999999534,
+          "paintedMs": 2380.703369140625,
+          "sourceFile": "405.jpg",
+          "tick": 203
+        },
+        {
+          "step": 73,
+          "offset": 47,
+          "scheduledMs": 2400,
+          "dispatchedMs": 2400,
+          "paintedMs": 2413.682861328125,
+          "sourceFile": "409.jpg",
+          "tick": 205
+        },
+        {
+          "step": 74,
+          "offset": 46,
+          "scheduledMs": 2433.3333333333335,
+          "dispatchedMs": 2442.9000000000233,
+          "paintedMs": 2463.300048828125,
+          "sourceFile": "415.jpg",
+          "tick": 208
+        },
+        {
+          "step": 75,
+          "offset": 45,
+          "scheduledMs": 2466.6666666666665,
+          "dispatchedMs": 2471.5,
+          "paintedMs": 2481.515625,
+          "sourceFile": "417.jpg",
+          "tick": 209
+        },
+        {
+          "step": 76,
+          "offset": 44,
+          "scheduledMs": 2500,
+          "dispatchedMs": 2500.5999999999767,
+          "paintedMs": 2513.783935546875,
+          "sourceFile": "421.jpg",
+          "tick": 211
+        },
+        {
+          "step": 77,
+          "offset": 43,
+          "scheduledMs": 2533.3333333333335,
+          "dispatchedMs": 2534.3000000000466,
+          "paintedMs": 2547.171875,
+          "sourceFile": "425.jpg",
+          "tick": 213
+        },
+        {
+          "step": 78,
+          "offset": 42,
+          "scheduledMs": 2566.6666666666665,
+          "dispatchedMs": 2578.0999999999767,
+          "paintedMs": 2598.244873046875,
+          "sourceFile": "431.jpg",
+          "tick": 216
+        },
+        {
+          "step": 79,
+          "offset": 41,
+          "scheduledMs": 2600,
+          "dispatchedMs": 2600.5,
+          "paintedMs": 2615.453857421875,
+          "sourceFile": "433.jpg",
+          "tick": 217
+        },
+        {
+          "step": 80,
+          "offset": 40,
+          "scheduledMs": 2633.3333333333335,
+          "dispatchedMs": 2633.8000000000466,
+          "paintedMs": 2647.5087890625,
+          "sourceFile": "437.jpg",
+          "tick": 219
+        },
+        {
+          "step": 81,
+          "offset": 39,
+          "scheduledMs": 2666.6666666666665,
+          "dispatchedMs": 2677.1999999999534,
+          "paintedMs": 2697.3212890625,
+          "sourceFile": "443.jpg",
+          "tick": 222
+        },
+        {
+          "step": 82,
+          "offset": 38,
+          "scheduledMs": 2700,
+          "dispatchedMs": 2700.5999999999767,
+          "paintedMs": 2713.973876953125,
+          "sourceFile": "445.jpg",
+          "tick": 223
+        },
+        {
+          "step": 83,
+          "offset": 37,
+          "scheduledMs": 2733.3333333333335,
+          "dispatchedMs": 2743.0999999999767,
+          "paintedMs": 2763.63037109375,
+          "sourceFile": "451.jpg",
+          "tick": 226
+        },
+        {
+          "step": 84,
+          "offset": 36,
+          "scheduledMs": 2766.6666666666665,
+          "dispatchedMs": 2767.4000000000233,
+          "paintedMs": 2779.997802734375,
+          "sourceFile": "453.jpg",
+          "tick": 227
+        },
+        {
+          "step": 85,
+          "offset": 35,
+          "scheduledMs": 2800,
+          "dispatchedMs": 2800.5,
+          "paintedMs": 2814.55712890625,
+          "sourceFile": "457.jpg",
+          "tick": 229
+        },
+        {
+          "step": 86,
+          "offset": 34,
+          "scheduledMs": 2833.3333333333335,
+          "dispatchedMs": 2834.1999999999534,
+          "paintedMs": 2848.349609375,
+          "sourceFile": "461.jpg",
+          "tick": 231
+        },
+        {
+          "step": 87,
+          "offset": 33,
+          "scheduledMs": 2866.6666666666665,
+          "dispatchedMs": 2867.0999999999767,
+          "paintedMs": 2881.0517578125,
+          "sourceFile": "465.jpg",
+          "tick": 233
+        },
+        {
+          "step": 88,
+          "offset": 32,
+          "scheduledMs": 2900,
+          "dispatchedMs": 2911.0999999999767,
+          "paintedMs": 2930.42919921875,
+          "sourceFile": "471.jpg",
+          "tick": 236
+        },
+        {
+          "step": 89,
+          "offset": 31,
+          "scheduledMs": 2933.3333333333335,
+          "dispatchedMs": 2938.1999999999534,
+          "paintedMs": 2946.95751953125,
+          "sourceFile": "473.jpg",
+          "tick": 237
+        },
+        {
+          "step": 90,
+          "offset": 30,
+          "scheduledMs": 2966.6666666666665,
+          "dispatchedMs": 2968,
+          "paintedMs": 2980.700439453125,
+          "sourceFile": "477.jpg",
+          "tick": 239
+        },
+        {
+          "step": 91,
+          "offset": 29,
+          "scheduledMs": 3000,
+          "dispatchedMs": 3004.8000000000466,
+          "paintedMs": 3013.549560546875,
+          "sourceFile": "481.jpg",
+          "tick": 241
+        },
+        {
+          "step": 92,
+          "offset": 28,
+          "scheduledMs": 3033.3333333333335,
+          "dispatchedMs": 3037.9000000000233,
+          "paintedMs": 3047.507568359375,
+          "sourceFile": "485.jpg",
+          "tick": 243
+        },
+        {
+          "step": 93,
+          "offset": 27,
+          "scheduledMs": 3066.6666666666665,
+          "dispatchedMs": 3067,
+          "paintedMs": 3080.466796875,
+          "sourceFile": "489.jpg",
+          "tick": 245
+        },
+        {
+          "step": 94,
+          "offset": 26,
+          "scheduledMs": 3100,
+          "dispatchedMs": 3110.1999999999534,
+          "paintedMs": 3133.41015625,
+          "sourceFile": "495.jpg",
+          "tick": 248
+        },
+        {
+          "step": 95,
+          "offset": 25,
+          "scheduledMs": 3133.3333333333335,
+          "dispatchedMs": 3137.5999999999767,
+          "paintedMs": 3147.779052734375,
+          "sourceFile": "497.jpg",
+          "tick": 249
+        },
+        {
+          "step": 96,
+          "offset": 24,
+          "scheduledMs": 3166.6666666666665,
+          "dispatchedMs": 3166.9000000000233,
+          "paintedMs": 3181.252197265625,
+          "sourceFile": "501.jpg",
+          "tick": 251
+        },
+        {
+          "step": 97,
+          "offset": 23,
+          "scheduledMs": 3200,
+          "dispatchedMs": 3200.1999999999534,
+          "paintedMs": 3214.097900390625,
+          "sourceFile": "505.jpg",
+          "tick": 253
+        },
+        {
+          "step": 98,
+          "offset": 22,
+          "scheduledMs": 3233.3333333333335,
+          "dispatchedMs": 3233.4000000000233,
+          "paintedMs": 3247.336181640625,
+          "sourceFile": "509.jpg",
+          "tick": 255
+        },
+        {
+          "step": 99,
+          "offset": 21,
+          "scheduledMs": 3266.6666666666665,
+          "dispatchedMs": 3267.4000000000233,
+          "paintedMs": 3280.831787109375,
+          "sourceFile": "513.jpg",
+          "tick": 257
+        },
+        {
+          "step": 100,
+          "offset": 20,
+          "scheduledMs": 3300,
+          "dispatchedMs": 3300.6999999999534,
+          "paintedMs": 3313.86962890625,
+          "sourceFile": "517.jpg",
+          "tick": 259
+        },
+        {
+          "step": 101,
+          "offset": 19,
+          "scheduledMs": 3333.3333333333335,
+          "dispatchedMs": 3338.1999999999534,
+          "paintedMs": 3347.8271484375,
+          "sourceFile": "521.jpg",
+          "tick": 261
+        },
+        {
+          "step": 102,
+          "offset": 18,
+          "scheduledMs": 3366.6666666666665,
+          "dispatchedMs": 3367,
+          "paintedMs": 3380.61474609375,
+          "sourceFile": "525.jpg",
+          "tick": 263
+        },
+        {
+          "step": 103,
+          "offset": 17,
+          "scheduledMs": 3400,
+          "dispatchedMs": 3400.3000000000466,
+          "paintedMs": 3414.048095703125,
+          "sourceFile": "529.jpg",
+          "tick": 265
+        },
+        {
+          "step": 104,
+          "offset": 16,
+          "scheduledMs": 3433.3333333333335,
+          "dispatchedMs": 3437.5999999999767,
+          "paintedMs": 3446.514892578125,
+          "sourceFile": "533.jpg",
+          "tick": 267
+        },
+        {
+          "step": 105,
+          "offset": 15,
+          "scheduledMs": 3466.6666666666665,
+          "dispatchedMs": 3467.5,
+          "paintedMs": 3479.86376953125,
+          "sourceFile": "537.jpg",
+          "tick": 269
+        },
+        {
+          "step": 106,
+          "offset": 14,
+          "scheduledMs": 3500,
+          "dispatchedMs": 3500.0999999999767,
+          "paintedMs": 3514.648193359375,
+          "sourceFile": "541.jpg",
+          "tick": 271
+        },
+        {
+          "step": 107,
+          "offset": 13,
+          "scheduledMs": 3533.3333333333335,
+          "dispatchedMs": 3534,
+          "paintedMs": 3547.329833984375,
+          "sourceFile": "545.jpg",
+          "tick": 273
+        },
+        {
+          "step": 108,
+          "offset": 12,
+          "scheduledMs": 3566.6666666666665,
+          "dispatchedMs": 3566.6999999999534,
+          "paintedMs": 3580.490234375,
+          "sourceFile": "549.jpg",
+          "tick": 275
+        },
+        {
+          "step": 109,
+          "offset": 11,
+          "scheduledMs": 3600,
+          "dispatchedMs": 3611.0999999999767,
+          "paintedMs": 3630.771240234375,
+          "sourceFile": "555.jpg",
+          "tick": 278
+        },
+        {
+          "step": 110,
+          "offset": 10,
+          "scheduledMs": 3633.3333333333335,
+          "dispatchedMs": 3634.0999999999767,
+          "paintedMs": 3647.345458984375,
+          "sourceFile": "557.jpg",
+          "tick": 279
+        },
+        {
+          "step": 111,
+          "offset": 9,
+          "scheduledMs": 3666.6666666666665,
+          "dispatchedMs": 3677,
+          "paintedMs": 3697.28076171875,
+          "sourceFile": "563.jpg",
+          "tick": 282
+        },
+        {
+          "step": 112,
+          "offset": 8,
+          "scheduledMs": 3700,
+          "dispatchedMs": 3704.0999999999767,
+          "paintedMs": 3714.462158203125,
+          "sourceFile": "565.jpg",
+          "tick": 283
+        },
+        {
+          "step": 113,
+          "offset": 7,
+          "scheduledMs": 3733.3333333333335,
+          "dispatchedMs": 3737.6999999999534,
+          "paintedMs": 3746.99609375,
+          "sourceFile": "569.jpg",
+          "tick": 285
+        },
+        {
+          "step": 114,
+          "offset": 6,
+          "scheduledMs": 3766.6666666666665,
+          "dispatchedMs": 3766.8000000000466,
+          "paintedMs": 3780.663818359375,
+          "sourceFile": "573.jpg",
+          "tick": 287
+        },
+        {
+          "step": 115,
+          "offset": 5,
+          "scheduledMs": 3800,
+          "dispatchedMs": 3806.5999999999767,
+          "paintedMs": 3814.422607421875,
+          "sourceFile": "577.jpg",
+          "tick": 289
+        },
+        {
+          "step": 116,
+          "offset": 4,
+          "scheduledMs": 3833.3333333333335,
+          "dispatchedMs": 3833.5,
+          "paintedMs": 3846.912353515625,
+          "sourceFile": "581.jpg",
+          "tick": 291
+        },
+        {
+          "step": 117,
+          "offset": 3,
+          "scheduledMs": 3866.6666666666665,
+          "dispatchedMs": 3870.6999999999534,
+          "paintedMs": 3880.915771484375,
+          "sourceFile": "585.jpg",
+          "tick": 293
+        },
+        {
+          "step": 118,
+          "offset": 2,
+          "scheduledMs": 3900,
+          "dispatchedMs": 3900.6999999999534,
+          "paintedMs": 3915.642333984375,
+          "sourceFile": "589.jpg",
+          "tick": 295
+        },
+        {
+          "step": 119,
+          "offset": 1,
+          "scheduledMs": 3933.3333333333335,
+          "dispatchedMs": 3943.5,
+          "paintedMs": 3964.1533203125,
+          "sourceFile": "595.jpg",
+          "tick": 298
+        },
+        {
+          "step": 120,
+          "offset": 0,
+          "scheduledMs": 3966.6666666666665,
+          "dispatchedMs": 3971.4000000000233,
+          "paintedMs": 3982.736328125,
+          "sourceFile": "597.jpg",
+          "tick": 299
+        },
+        {
+          "step": 121,
+          "offset": 1,
+          "scheduledMs": 4000,
+          "dispatchedMs": 4000.3000000000466,
+          "paintedMs": 4014.394775390625,
+          "sourceFile": "601.jpg",
+          "tick": 301
+        },
+        {
+          "step": 122,
+          "offset": 2,
+          "scheduledMs": 4016.6666666666665,
+          "dispatchedMs": 4018.0999999999767,
+          "paintedMs": 4030.378662109375,
+          "sourceFile": "603.jpg",
+          "tick": 302
+        },
+        {
+          "step": 123,
+          "offset": 3,
+          "scheduledMs": 4033.3333333333335,
+          "dispatchedMs": 4033.5999999999767,
+          "paintedMs": 4047.308349609375,
+          "sourceFile": "605.jpg",
+          "tick": 303
+        },
+        {
+          "step": 124,
+          "offset": 4,
+          "scheduledMs": 4050,
+          "dispatchedMs": 4050.5999999999767,
+          "paintedMs": 4063.60888671875,
+          "sourceFile": "607.jpg",
+          "tick": 304
+        },
+        {
+          "step": 125,
+          "offset": 5,
+          "scheduledMs": 4066.6666666666665,
+          "dispatchedMs": 4066.9000000000233,
+          "paintedMs": 4080.343505859375,
+          "sourceFile": "609.jpg",
+          "tick": 305
+        },
+        {
+          "step": 126,
+          "offset": 6,
+          "scheduledMs": 4083.3333333333335,
+          "dispatchedMs": 4083.5999999999767,
+          "paintedMs": 4097.3349609375,
+          "sourceFile": "611.jpg",
+          "tick": 306
+        },
+        {
+          "step": 127,
+          "offset": 7,
+          "scheduledMs": 4100,
+          "dispatchedMs": 4101,
+          "paintedMs": 4113.630615234375,
+          "sourceFile": "613.jpg",
+          "tick": 307
+        },
+        {
+          "step": 128,
+          "offset": 8,
+          "scheduledMs": 4116.666666666667,
+          "dispatchedMs": 4117,
+          "paintedMs": 4130.666748046875,
+          "sourceFile": "615.jpg",
+          "tick": 308
+        },
+        {
+          "step": 129,
+          "offset": 9,
+          "scheduledMs": 4133.333333333333,
+          "dispatchedMs": 4133.900000000023,
+          "paintedMs": 4146.399169921875,
+          "sourceFile": "617.jpg",
+          "tick": 309
+        },
+        {
+          "step": 130,
+          "offset": 10,
+          "scheduledMs": 4150,
+          "dispatchedMs": 4153.800000000047,
+          "paintedMs": 4163.866455078125,
+          "sourceFile": "619.jpg",
+          "tick": 310
+        },
+        {
+          "step": 131,
+          "offset": 11,
+          "scheduledMs": 4166.666666666667,
+          "dispatchedMs": 4167.099999999977,
+          "paintedMs": 4180.586669921875,
+          "sourceFile": "621.jpg",
+          "tick": 311
+        },
+        {
+          "step": 132,
+          "offset": 12,
+          "scheduledMs": 4183.333333333333,
+          "dispatchedMs": 4183.400000000023,
+          "paintedMs": 4196.85302734375,
+          "sourceFile": "623.jpg",
+          "tick": 312
+        },
+        {
+          "step": 133,
+          "offset": 13,
+          "scheduledMs": 4200,
+          "dispatchedMs": 4200.199999999953,
+          "paintedMs": 4212.955078125,
+          "sourceFile": "625.jpg",
+          "tick": 313
+        },
+        {
+          "step": 134,
+          "offset": 14,
+          "scheduledMs": 4216.666666666667,
+          "dispatchedMs": 4216.699999999953,
+          "paintedMs": 4230.102294921875,
+          "sourceFile": "627.jpg",
+          "tick": 314
+        },
+        {
+          "step": 135,
+          "offset": 15,
+          "scheduledMs": 4233.333333333333,
+          "dispatchedMs": 4233.400000000023,
+          "paintedMs": 4246.3828125,
+          "sourceFile": "629.jpg",
+          "tick": 315
+        },
+        {
+          "step": 136,
+          "offset": 16,
+          "scheduledMs": 4250,
+          "dispatchedMs": 4255.5,
+          "paintedMs": 4271.237060546875,
+          "sourceFile": "631.jpg",
+          "tick": 316
+        },
+        {
+          "step": 137,
+          "offset": 17,
+          "scheduledMs": 4266.666666666667,
+          "dispatchedMs": 4267.199999999953,
+          "paintedMs": 4280.280029296875,
+          "sourceFile": "633.jpg",
+          "tick": 317
+        },
+        {
+          "step": 138,
+          "offset": 18,
+          "scheduledMs": 4283.333333333333,
+          "dispatchedMs": 4288.099999999977,
+          "paintedMs": 4297.18017578125,
+          "sourceFile": "635.jpg",
+          "tick": 318
+        },
+        {
+          "step": 139,
+          "offset": 19,
+          "scheduledMs": 4300,
+          "dispatchedMs": 4304.5,
+          "paintedMs": 4313.175537109375,
+          "sourceFile": "637.jpg",
+          "tick": 319
+        },
+        {
+          "step": 140,
+          "offset": 20,
+          "scheduledMs": 4316.666666666667,
+          "dispatchedMs": 4321,
+          "paintedMs": 4330.25830078125,
+          "sourceFile": "639.jpg",
+          "tick": 320
+        },
+        {
+          "step": 141,
+          "offset": 21,
+          "scheduledMs": 4333.333333333333,
+          "dispatchedMs": 4333.599999999977,
+          "paintedMs": 4347.2431640625,
+          "sourceFile": "641.jpg",
+          "tick": 321
+        },
+        {
+          "step": 142,
+          "offset": 22,
+          "scheduledMs": 4350,
+          "dispatchedMs": 4350.599999999977,
+          "paintedMs": 4364.361328125,
+          "sourceFile": "643.jpg",
+          "tick": 322
+        },
+        {
+          "step": 143,
+          "offset": 23,
+          "scheduledMs": 4366.666666666667,
+          "dispatchedMs": 4366.699999999953,
+          "paintedMs": 4380.626953125,
+          "sourceFile": "645.jpg",
+          "tick": 323
+        },
+        {
+          "step": 144,
+          "offset": 24,
+          "scheduledMs": 4383.333333333333,
+          "dispatchedMs": 4384.300000000047,
+          "paintedMs": 4397.1171875,
+          "sourceFile": "647.jpg",
+          "tick": 324
+        },
+        {
+          "step": 145,
+          "offset": 25,
+          "scheduledMs": 4400,
+          "dispatchedMs": 4400.5,
+          "paintedMs": 4413.282470703125,
+          "sourceFile": "649.jpg",
+          "tick": 325
+        },
+        {
+          "step": 146,
+          "offset": 26,
+          "scheduledMs": 4416.666666666667,
+          "dispatchedMs": 4417,
+          "paintedMs": 4430.177001953125,
+          "sourceFile": "651.jpg",
+          "tick": 326
+        },
+        {
+          "step": 147,
+          "offset": 27,
+          "scheduledMs": 4433.333333333333,
+          "dispatchedMs": 4434,
+          "paintedMs": 4447.58349609375,
+          "sourceFile": "653.jpg",
+          "tick": 327
+        },
+        {
+          "step": 148,
+          "offset": 28,
+          "scheduledMs": 4450,
+          "dispatchedMs": 4454.900000000023,
+          "paintedMs": 4462.8271484375,
+          "sourceFile": "655.jpg",
+          "tick": 328
+        },
+        {
+          "step": 149,
+          "offset": 29,
+          "scheduledMs": 4466.666666666667,
+          "dispatchedMs": 4467.199999999953,
+          "paintedMs": 4481.016357421875,
+          "sourceFile": "657.jpg",
+          "tick": 329
+        },
+        {
+          "step": 150,
+          "offset": 30,
+          "scheduledMs": 4483.333333333333,
+          "dispatchedMs": 4487.800000000047,
+          "paintedMs": 4497.02099609375,
+          "sourceFile": "659.jpg",
+          "tick": 330
+        },
+        {
+          "step": 151,
+          "offset": 31,
+          "scheduledMs": 4500,
+          "dispatchedMs": 4500.300000000047,
+          "paintedMs": 4513.8623046875,
+          "sourceFile": "661.jpg",
+          "tick": 331
+        },
+        {
+          "step": 152,
+          "offset": 32,
+          "scheduledMs": 4516.666666666667,
+          "dispatchedMs": 4517.099999999977,
+          "paintedMs": 4529.95654296875,
+          "sourceFile": "663.jpg",
+          "tick": 332
+        },
+        {
+          "step": 153,
+          "offset": 33,
+          "scheduledMs": 4533.333333333333,
+          "dispatchedMs": 4537.800000000047,
+          "paintedMs": 4547.70556640625,
+          "sourceFile": "665.jpg",
+          "tick": 333
+        },
+        {
+          "step": 154,
+          "offset": 34,
+          "scheduledMs": 4550,
+          "dispatchedMs": 4556.400000000023,
+          "paintedMs": 4563.91015625,
+          "sourceFile": "667.jpg",
+          "tick": 334
+        },
+        {
+          "step": 155,
+          "offset": 35,
+          "scheduledMs": 4566.666666666667,
+          "dispatchedMs": 4571.599999999977,
+          "paintedMs": 4580.051513671875,
+          "sourceFile": "669.jpg",
+          "tick": 335
+        },
+        {
+          "step": 156,
+          "offset": 36,
+          "scheduledMs": 4583.333333333333,
+          "dispatchedMs": 4588.5,
+          "paintedMs": 4596.7138671875,
+          "sourceFile": "671.jpg",
+          "tick": 336
+        },
+        {
+          "step": 157,
+          "offset": 37,
+          "scheduledMs": 4600,
+          "dispatchedMs": 4600,
+          "paintedMs": 4613.82275390625,
+          "sourceFile": "673.jpg",
+          "tick": 337
+        },
+        {
+          "step": 158,
+          "offset": 38,
+          "scheduledMs": 4616.666666666667,
+          "dispatchedMs": 4617.099999999977,
+          "paintedMs": 4630.623291015625,
+          "sourceFile": "675.jpg",
+          "tick": 338
+        },
+        {
+          "step": 159,
+          "offset": 39,
+          "scheduledMs": 4633.333333333333,
+          "dispatchedMs": 4633.900000000023,
+          "paintedMs": 4646.6005859375,
+          "sourceFile": "677.jpg",
+          "tick": 339
+        },
+        {
+          "step": 160,
+          "offset": 40,
+          "scheduledMs": 4650,
+          "dispatchedMs": 4650.400000000023,
+          "paintedMs": 4664.951171875,
+          "sourceFile": "679.jpg",
+          "tick": 340
+        },
+        {
+          "step": 161,
+          "offset": 41,
+          "scheduledMs": 4666.666666666667,
+          "dispatchedMs": 4671.199999999953,
+          "paintedMs": 4680.214111328125,
+          "sourceFile": "681.jpg",
+          "tick": 341
+        },
+        {
+          "step": 162,
+          "offset": 42,
+          "scheduledMs": 4683.333333333333,
+          "dispatchedMs": 4683.400000000023,
+          "paintedMs": 4696.923583984375,
+          "sourceFile": "683.jpg",
+          "tick": 342
+        },
+        {
+          "step": 163,
+          "offset": 43,
+          "scheduledMs": 4700,
+          "dispatchedMs": 4700.199999999953,
+          "paintedMs": 4713.705078125,
+          "sourceFile": "685.jpg",
+          "tick": 343
+        },
+        {
+          "step": 164,
+          "offset": 44,
+          "scheduledMs": 4716.666666666667,
+          "dispatchedMs": 4716.900000000023,
+          "paintedMs": 4730.9521484375,
+          "sourceFile": "687.jpg",
+          "tick": 344
+        },
+        {
+          "step": 165,
+          "offset": 45,
+          "scheduledMs": 4733.333333333333,
+          "dispatchedMs": 4734.300000000047,
+          "paintedMs": 4747.913330078125,
+          "sourceFile": "689.jpg",
+          "tick": 345
+        },
+        {
+          "step": 166,
+          "offset": 46,
+          "scheduledMs": 4750,
+          "dispatchedMs": 4750.199999999953,
+          "paintedMs": 4764.061279296875,
+          "sourceFile": "691.jpg",
+          "tick": 346
+        },
+        {
+          "step": 167,
+          "offset": 47,
+          "scheduledMs": 4766.666666666667,
+          "dispatchedMs": 4767.300000000047,
+          "paintedMs": 4780.39453125,
+          "sourceFile": "693.jpg",
+          "tick": 347
+        },
+        {
+          "step": 168,
+          "offset": 48,
+          "scheduledMs": 4783.333333333333,
+          "dispatchedMs": 4787.099999999977,
+          "paintedMs": 4796.4384765625,
+          "sourceFile": "695.jpg",
+          "tick": 348
+        },
+        {
+          "step": 169,
+          "offset": 49,
+          "scheduledMs": 4800,
+          "dispatchedMs": 4804.099999999977,
+          "paintedMs": 4813.638427734375,
+          "sourceFile": "697.jpg",
+          "tick": 349
+        },
+        {
+          "step": 170,
+          "offset": 50,
+          "scheduledMs": 4816.666666666667,
+          "dispatchedMs": 4817.5,
+          "paintedMs": 4830.115478515625,
+          "sourceFile": "699.jpg",
+          "tick": 350
+        },
+        {
+          "step": 171,
+          "offset": 51,
+          "scheduledMs": 4833.333333333333,
+          "dispatchedMs": 4833.400000000023,
+          "paintedMs": 4846.615966796875,
+          "sourceFile": "701.jpg",
+          "tick": 351
+        },
+        {
+          "step": 172,
+          "offset": 52,
+          "scheduledMs": 4850,
+          "dispatchedMs": 4854.900000000023,
+          "paintedMs": 4863.592041015625,
+          "sourceFile": "703.jpg",
+          "tick": 352
+        },
+        {
+          "step": 173,
+          "offset": 53,
+          "scheduledMs": 4866.666666666667,
+          "dispatchedMs": 4866.900000000023,
+          "paintedMs": 4879.932861328125,
+          "sourceFile": "705.jpg",
+          "tick": 353
+        },
+        {
+          "step": 174,
+          "offset": 54,
+          "scheduledMs": 4883.333333333333,
+          "dispatchedMs": 4884.199999999953,
+          "paintedMs": 4896.881591796875,
+          "sourceFile": "707.jpg",
+          "tick": 354
+        },
+        {
+          "step": 175,
+          "offset": 55,
+          "scheduledMs": 4900,
+          "dispatchedMs": 4900.699999999953,
+          "paintedMs": 4913.15869140625,
+          "sourceFile": "709.jpg",
+          "tick": 355
+        },
+        {
+          "step": 176,
+          "offset": 56,
+          "scheduledMs": 4916.666666666667,
+          "dispatchedMs": 4921.400000000023,
+          "paintedMs": 4930.172119140625,
+          "sourceFile": "711.jpg",
+          "tick": 356
+        },
+        {
+          "step": 177,
+          "offset": 57,
+          "scheduledMs": 4933.333333333333,
+          "dispatchedMs": 4938.400000000023,
+          "paintedMs": 4946.085693359375,
+          "sourceFile": "713.jpg",
+          "tick": 357
+        },
+        {
+          "step": 178,
+          "offset": 58,
+          "scheduledMs": 4950,
+          "dispatchedMs": 4950.400000000023,
+          "paintedMs": 4963.021484375,
+          "sourceFile": "715.jpg",
+          "tick": 358
+        },
+        {
+          "step": 179,
+          "offset": 59,
+          "scheduledMs": 4966.666666666667,
+          "dispatchedMs": 4967.300000000047,
+          "paintedMs": 4979.798828125,
+          "sourceFile": "717.jpg",
+          "tick": 359
+        },
+        {
+          "step": 180,
+          "offset": 60,
+          "scheduledMs": 4983.333333333333,
+          "dispatchedMs": 4988.099999999977,
+          "paintedMs": 4996.71728515625,
+          "sourceFile": "719.jpg",
+          "tick": 360
+        },
+        {
+          "step": 181,
+          "offset": 59,
+          "scheduledMs": 5000,
+          "dispatchedMs": 5004.900000000023,
+          "paintedMs": 5012.398193359375,
+          "sourceFile": "721.jpg",
+          "tick": 361
+        },
+        {
+          "step": 182,
+          "offset": 58,
+          "scheduledMs": 5016.666666666667,
+          "dispatchedMs": 5021.599999999977,
+          "paintedMs": 5030.156494140625,
+          "sourceFile": "723.jpg",
+          "tick": 362
+        },
+        {
+          "step": 183,
+          "offset": 57,
+          "scheduledMs": 5033.333333333333,
+          "dispatchedMs": 5033.400000000023,
+          "paintedMs": 5046.144775390625,
+          "sourceFile": "725.jpg",
+          "tick": 363
+        },
+        {
+          "step": 184,
+          "offset": 56,
+          "scheduledMs": 5050,
+          "dispatchedMs": 5050.300000000047,
+          "paintedMs": 5063.36572265625,
+          "sourceFile": "727.jpg",
+          "tick": 364
+        },
+        {
+          "step": 185,
+          "offset": 55,
+          "scheduledMs": 5066.666666666667,
+          "dispatchedMs": 5067.599999999977,
+          "paintedMs": 5079.502685546875,
+          "sourceFile": "729.jpg",
+          "tick": 365
+        },
+        {
+          "step": 186,
+          "offset": 54,
+          "scheduledMs": 5083.333333333333,
+          "dispatchedMs": 5083.800000000047,
+          "paintedMs": 5096.784423828125,
+          "sourceFile": "731.jpg",
+          "tick": 366
+        },
+        {
+          "step": 187,
+          "offset": 53,
+          "scheduledMs": 5100,
+          "dispatchedMs": 5101,
+          "paintedMs": 5113.4013671875,
+          "sourceFile": "733.jpg",
+          "tick": 367
+        },
+        {
+          "step": 188,
+          "offset": 52,
+          "scheduledMs": 5116.666666666667,
+          "dispatchedMs": 5116.699999999953,
+          "paintedMs": 5129.919189453125,
+          "sourceFile": "735.jpg",
+          "tick": 368
+        },
+        {
+          "step": 189,
+          "offset": 51,
+          "scheduledMs": 5133.333333333333,
+          "dispatchedMs": 5138.199999999953,
+          "paintedMs": 5147.057861328125,
+          "sourceFile": "737.jpg",
+          "tick": 369
+        },
+        {
+          "step": 190,
+          "offset": 50,
+          "scheduledMs": 5150,
+          "dispatchedMs": 5155.400000000023,
+          "paintedMs": 5163.4130859375,
+          "sourceFile": "739.jpg",
+          "tick": 370
+        },
+        {
+          "step": 191,
+          "offset": 49,
+          "scheduledMs": 5166.666666666667,
+          "dispatchedMs": 5166.699999999953,
+          "paintedMs": 5180.287353515625,
+          "sourceFile": "741.jpg",
+          "tick": 371
+        },
+        {
+          "step": 192,
+          "offset": 48,
+          "scheduledMs": 5183.333333333333,
+          "dispatchedMs": 5183.5,
+          "paintedMs": 5196.599609375,
+          "sourceFile": "743.jpg",
+          "tick": 372
+        },
+        {
+          "step": 193,
+          "offset": 47,
+          "scheduledMs": 5200,
+          "dispatchedMs": 5204.800000000047,
+          "paintedMs": 5212.89892578125,
+          "sourceFile": "745.jpg",
+          "tick": 373
+        },
+        {
+          "step": 194,
+          "offset": 46,
+          "scheduledMs": 5216.666666666667,
+          "dispatchedMs": 5217.099999999977,
+          "paintedMs": 5229.559814453125,
+          "sourceFile": "747.jpg",
+          "tick": 374
+        },
+        {
+          "step": 195,
+          "offset": 45,
+          "scheduledMs": 5233.333333333333,
+          "dispatchedMs": 5237.800000000047,
+          "paintedMs": 5246.77001953125,
+          "sourceFile": "749.jpg",
+          "tick": 375
+        },
+        {
+          "step": 196,
+          "offset": 44,
+          "scheduledMs": 5250,
+          "dispatchedMs": 5251,
+          "paintedMs": 5263.677001953125,
+          "sourceFile": "751.jpg",
+          "tick": 376
+        },
+        {
+          "step": 197,
+          "offset": 43,
+          "scheduledMs": 5266.666666666667,
+          "dispatchedMs": 5266.900000000023,
+          "paintedMs": 5280.287841796875,
+          "sourceFile": "753.jpg",
+          "tick": 377
+        },
+        {
+          "step": 198,
+          "offset": 42,
+          "scheduledMs": 5283.333333333333,
+          "dispatchedMs": 5283.599999999977,
+          "paintedMs": 5296.921142578125,
+          "sourceFile": "755.jpg",
+          "tick": 378
+        },
+        {
+          "step": 199,
+          "offset": 41,
+          "scheduledMs": 5300,
+          "dispatchedMs": 5300.199999999953,
+          "paintedMs": 5313.478515625,
+          "sourceFile": "757.jpg",
+          "tick": 379
+        },
+        {
+          "step": 200,
+          "offset": 40,
+          "scheduledMs": 5316.666666666667,
+          "dispatchedMs": 5316.699999999953,
+          "paintedMs": 5330.829345703125,
+          "sourceFile": "759.jpg",
+          "tick": 380
+        },
+        {
+          "step": 201,
+          "offset": 39,
+          "scheduledMs": 5333.333333333333,
+          "dispatchedMs": 5334.099999999977,
+          "paintedMs": 5348.309814453125,
+          "sourceFile": "761.jpg",
+          "tick": 381
+        },
+        {
+          "step": 202,
+          "offset": 38,
+          "scheduledMs": 5350,
+          "dispatchedMs": 5354.699999999953,
+          "paintedMs": 5363.853515625,
+          "sourceFile": "763.jpg",
+          "tick": 382
+        },
+        {
+          "step": 203,
+          "offset": 37,
+          "scheduledMs": 5366.666666666667,
+          "dispatchedMs": 5371,
+          "paintedMs": 5380.349609375,
+          "sourceFile": "765.jpg",
+          "tick": 383
+        },
+        {
+          "step": 204,
+          "offset": 36,
+          "scheduledMs": 5383.333333333333,
+          "dispatchedMs": 5383.5,
+          "paintedMs": 5396.976318359375,
+          "sourceFile": "767.jpg",
+          "tick": 384
+        },
+        {
+          "step": 205,
+          "offset": 35,
+          "scheduledMs": 5400,
+          "dispatchedMs": 5400.199999999953,
+          "paintedMs": 5413.4384765625,
+          "sourceFile": "769.jpg",
+          "tick": 385
+        },
+        {
+          "step": 206,
+          "offset": 34,
+          "scheduledMs": 5416.666666666667,
+          "dispatchedMs": 5421.599999999977,
+          "paintedMs": 5431.078857421875,
+          "sourceFile": "771.jpg",
+          "tick": 386
+        },
+        {
+          "step": 207,
+          "offset": 33,
+          "scheduledMs": 5433.333333333333,
+          "dispatchedMs": 5438.300000000047,
+          "paintedMs": 5446.611572265625,
+          "sourceFile": "773.jpg",
+          "tick": 387
+        },
+        {
+          "step": 208,
+          "offset": 32,
+          "scheduledMs": 5450,
+          "dispatchedMs": 5454.900000000023,
+          "paintedMs": 5463.90625,
+          "sourceFile": "775.jpg",
+          "tick": 388
+        },
+        {
+          "step": 209,
+          "offset": 31,
+          "scheduledMs": 5466.666666666667,
+          "dispatchedMs": 5467.099999999977,
+          "paintedMs": 5488.302978515625,
+          "sourceFile": "777.jpg",
+          "tick": 389
+        },
+        {
+          "step": 210,
+          "offset": 30,
+          "scheduledMs": 5483.333333333333,
+          "dispatchedMs": 5487.699999999953,
+          "paintedMs": 5496.078857421875,
+          "sourceFile": "779.jpg",
+          "tick": 390
+        },
+        {
+          "step": 211,
+          "offset": 29,
+          "scheduledMs": 5500,
+          "dispatchedMs": 5504.400000000023,
+          "paintedMs": 5513.501220703125,
+          "sourceFile": "781.jpg",
+          "tick": 391
+        },
+        {
+          "step": 212,
+          "offset": 28,
+          "scheduledMs": 5516.666666666667,
+          "dispatchedMs": 5517.099999999977,
+          "paintedMs": 5529.685546875,
+          "sourceFile": "783.jpg",
+          "tick": 392
+        },
+        {
+          "step": 213,
+          "offset": 27,
+          "scheduledMs": 5533.333333333333,
+          "dispatchedMs": 5533.900000000023,
+          "paintedMs": 5546.599609375,
+          "sourceFile": "785.jpg",
+          "tick": 393
+        },
+        {
+          "step": 214,
+          "offset": 26,
+          "scheduledMs": 5550,
+          "dispatchedMs": 5554.900000000023,
+          "paintedMs": 5564.094970703125,
+          "sourceFile": "787.jpg",
+          "tick": 394
+        },
+        {
+          "step": 215,
+          "offset": 25,
+          "scheduledMs": 5566.666666666667,
+          "dispatchedMs": 5570.400000000023,
+          "paintedMs": 5580.548828125,
+          "sourceFile": "789.jpg",
+          "tick": 395
+        },
+        {
+          "step": 216,
+          "offset": 24,
+          "scheduledMs": 5583.333333333333,
+          "dispatchedMs": 5587.900000000023,
+          "paintedMs": 5596.6904296875,
+          "sourceFile": "791.jpg",
+          "tick": 396
+        },
+        {
+          "step": 217,
+          "offset": 23,
+          "scheduledMs": 5600,
+          "dispatchedMs": 5600,
+          "paintedMs": 5614.14501953125,
+          "sourceFile": "793.jpg",
+          "tick": 397
+        },
+        {
+          "step": 218,
+          "offset": 22,
+          "scheduledMs": 5616.666666666667,
+          "dispatchedMs": 5617.300000000047,
+          "paintedMs": 5630.60888671875,
+          "sourceFile": "795.jpg",
+          "tick": 398
+        },
+        {
+          "step": 219,
+          "offset": 21,
+          "scheduledMs": 5633.333333333333,
+          "dispatchedMs": 5637.199999999953,
+          "paintedMs": 5646.62451171875,
+          "sourceFile": "797.jpg",
+          "tick": 399
+        },
+        {
+          "step": 220,
+          "offset": 20,
+          "scheduledMs": 5650,
+          "dispatchedMs": 5650,
+          "paintedMs": 5663.29052734375,
+          "sourceFile": "799.jpg",
+          "tick": 400
+        },
+        {
+          "step": 221,
+          "offset": 19,
+          "scheduledMs": 5666.666666666667,
+          "dispatchedMs": 5672.599999999977,
+          "paintedMs": 5679.684814453125,
+          "sourceFile": "801.jpg",
+          "tick": 401
+        },
+        {
+          "step": 222,
+          "offset": 18,
+          "scheduledMs": 5683.333333333333,
+          "dispatchedMs": 5688,
+          "paintedMs": 5697.119384765625,
+          "sourceFile": "803.jpg",
+          "tick": 402
+        },
+        {
+          "step": 223,
+          "offset": 17,
+          "scheduledMs": 5700,
+          "dispatchedMs": 5704.400000000023,
+          "paintedMs": 5714.383056640625,
+          "sourceFile": "805.jpg",
+          "tick": 403
+        },
+        {
+          "step": 224,
+          "offset": 16,
+          "scheduledMs": 5716.666666666667,
+          "dispatchedMs": 5717.5,
+          "paintedMs": 5729.932373046875,
+          "sourceFile": "807.jpg",
+          "tick": 404
+        },
+        {
+          "step": 225,
+          "offset": 15,
+          "scheduledMs": 5733.333333333333,
+          "dispatchedMs": 5738.099999999977,
+          "paintedMs": 5746.10400390625,
+          "sourceFile": "809.jpg",
+          "tick": 405
+        },
+        {
+          "step": 226,
+          "offset": 14,
+          "scheduledMs": 5750,
+          "dispatchedMs": 5750.300000000047,
+          "paintedMs": 5763.009765625,
+          "sourceFile": "811.jpg",
+          "tick": 406
+        },
+        {
+          "step": 227,
+          "offset": 13,
+          "scheduledMs": 5766.666666666667,
+          "dispatchedMs": 5767.300000000047,
+          "paintedMs": 5779.5556640625,
+          "sourceFile": "813.jpg",
+          "tick": 407
+        },
+        {
+          "step": 228,
+          "offset": 12,
+          "scheduledMs": 5783.333333333333,
+          "dispatchedMs": 5787.900000000023,
+          "paintedMs": 5796.709716796875,
+          "sourceFile": "815.jpg",
+          "tick": 408
+        },
+        {
+          "step": 229,
+          "offset": 11,
+          "scheduledMs": 5800,
+          "dispatchedMs": 5800,
+          "paintedMs": 5812.90478515625,
+          "sourceFile": "817.jpg",
+          "tick": 409
+        },
+        {
+          "step": 230,
+          "offset": 10,
+          "scheduledMs": 5816.666666666667,
+          "dispatchedMs": 5817.099999999977,
+          "paintedMs": 5830.03515625,
+          "sourceFile": "819.jpg",
+          "tick": 410
+        },
+        {
+          "step": 231,
+          "offset": 9,
+          "scheduledMs": 5833.333333333333,
+          "dispatchedMs": 5838.199999999953,
+          "paintedMs": 5846.318603515625,
+          "sourceFile": "821.jpg",
+          "tick": 411
+        },
+        {
+          "step": 232,
+          "offset": 8,
+          "scheduledMs": 5850,
+          "dispatchedMs": 5854.900000000023,
+          "paintedMs": 5863.39599609375,
+          "sourceFile": "823.jpg",
+          "tick": 412
+        },
+        {
+          "step": 233,
+          "offset": 7,
+          "scheduledMs": 5866.666666666667,
+          "dispatchedMs": 5871.599999999977,
+          "paintedMs": 5879.430419921875,
+          "sourceFile": "825.jpg",
+          "tick": 413
+        },
+        {
+          "step": 234,
+          "offset": 6,
+          "scheduledMs": 5883.333333333333,
+          "dispatchedMs": 5883.699999999953,
+          "paintedMs": 5896.613525390625,
+          "sourceFile": "827.jpg",
+          "tick": 414
+        },
+        {
+          "step": 235,
+          "offset": 5,
+          "scheduledMs": 5900,
+          "dispatchedMs": 5900.900000000023,
+          "paintedMs": 5913.843994140625,
+          "sourceFile": "829.jpg",
+          "tick": 415
+        },
+        {
+          "step": 236,
+          "offset": 4,
+          "scheduledMs": 5916.666666666667,
+          "dispatchedMs": 5917.099999999977,
+          "paintedMs": 5930.30029296875,
+          "sourceFile": "831.jpg",
+          "tick": 416
+        },
+        {
+          "step": 237,
+          "offset": 3,
+          "scheduledMs": 5933.333333333333,
+          "dispatchedMs": 5937.400000000023,
+          "paintedMs": 5946.4267578125,
+          "sourceFile": "833.jpg",
+          "tick": 417
+        },
+        {
+          "step": 238,
+          "offset": 2,
+          "scheduledMs": 5950,
+          "dispatchedMs": 5950.699999999953,
+          "paintedMs": 5963.76708984375,
+          "sourceFile": "835.jpg",
+          "tick": 418
+        },
+        {
+          "step": 239,
+          "offset": 1,
+          "scheduledMs": 5966.666666666667,
+          "dispatchedMs": 5971,
+          "paintedMs": 5979.8408203125,
+          "sourceFile": "837.jpg",
+          "tick": 419
+        },
+        {
+          "step": 240,
+          "offset": 0,
+          "scheduledMs": 5983.333333333333,
+          "dispatchedMs": 5984.099999999977,
+          "paintedMs": 5995.788818359375,
+          "sourceFile": "839.jpg",
+          "tick": 420
+        },
+        {
+          "step": 241,
+          "offset": 1,
+          "scheduledMs": 6000,
+          "dispatchedMs": 6000.099999999977,
+          "paintedMs": 6012.705078125,
+          "sourceFile": "841.jpg",
+          "tick": 421
+        },
+        {
+          "step": 242,
+          "offset": 2,
+          "scheduledMs": 6016.666666666667,
+          "dispatchedMs": 6016.900000000023,
+          "paintedMs": 6029.6015625,
+          "sourceFile": "843.jpg",
+          "tick": 422
+        },
+        {
+          "step": 243,
+          "offset": 3,
+          "scheduledMs": 6033.333333333333,
+          "dispatchedMs": 6033.900000000023,
+          "paintedMs": 6046.6494140625,
+          "sourceFile": "845.jpg",
+          "tick": 423
+        },
+        {
+          "step": 244,
+          "offset": 4,
+          "scheduledMs": 6050,
+          "dispatchedMs": 6054.900000000023,
+          "paintedMs": 6062.874267578125,
+          "sourceFile": "847.jpg",
+          "tick": 424
+        },
+        {
+          "step": 245,
+          "offset": 5,
+          "scheduledMs": 6066.666666666666,
+          "dispatchedMs": 6067.099999999977,
+          "paintedMs": 6080.215576171875,
+          "sourceFile": "849.jpg",
+          "tick": 425
+        },
+        {
+          "step": 246,
+          "offset": 6,
+          "scheduledMs": 6083.333333333334,
+          "dispatchedMs": 6083.400000000023,
+          "paintedMs": 6096.311767578125,
+          "sourceFile": "851.jpg",
+          "tick": 426
+        },
+        {
+          "step": 247,
+          "offset": 7,
+          "scheduledMs": 6100,
+          "dispatchedMs": 6100.5,
+          "paintedMs": 6114.528564453125,
+          "sourceFile": "853.jpg",
+          "tick": 427
+        },
+        {
+          "step": 248,
+          "offset": 8,
+          "scheduledMs": 6116.666666666666,
+          "dispatchedMs": 6116.800000000047,
+          "paintedMs": 6129.781982421875,
+          "sourceFile": "855.jpg",
+          "tick": 428
+        },
+        {
+          "step": 249,
+          "offset": 9,
+          "scheduledMs": 6133.333333333334,
+          "dispatchedMs": 6134,
+          "paintedMs": 6146.62646484375,
+          "sourceFile": "857.jpg",
+          "tick": 429
+        },
+        {
+          "step": 250,
+          "offset": 10,
+          "scheduledMs": 6150,
+          "dispatchedMs": 6154.800000000047,
+          "paintedMs": 6162.924072265625,
+          "sourceFile": "859.jpg",
+          "tick": 430
+        },
+        {
+          "step": 251,
+          "offset": 11,
+          "scheduledMs": 6166.666666666666,
+          "dispatchedMs": 6171.199999999953,
+          "paintedMs": 6181.090576171875,
+          "sourceFile": "861.jpg",
+          "tick": 431
+        },
+        {
+          "step": 252,
+          "offset": 12,
+          "scheduledMs": 6183.333333333334,
+          "dispatchedMs": 6187.099999999977,
+          "paintedMs": 6197.578125,
+          "sourceFile": "863.jpg",
+          "tick": 432
+        },
+        {
+          "step": 253,
+          "offset": 13,
+          "scheduledMs": 6200,
+          "dispatchedMs": 6205.699999999953,
+          "paintedMs": 6212.86279296875,
+          "sourceFile": "865.jpg",
+          "tick": 433
+        },
+        {
+          "step": 254,
+          "offset": 14,
+          "scheduledMs": 6216.666666666666,
+          "dispatchedMs": 6221.099999999977,
+          "paintedMs": 6230.1845703125,
+          "sourceFile": "867.jpg",
+          "tick": 434
+        },
+        {
+          "step": 255,
+          "offset": 15,
+          "scheduledMs": 6233.333333333334,
+          "dispatchedMs": 6233.400000000023,
+          "paintedMs": 6246.593505859375,
+          "sourceFile": "869.jpg",
+          "tick": 435
+        },
+        {
+          "step": 256,
+          "offset": 16,
+          "scheduledMs": 6250,
+          "dispatchedMs": 6250.800000000047,
+          "paintedMs": 6263.630859375,
+          "sourceFile": "871.jpg",
+          "tick": 436
+        },
+        {
+          "step": 257,
+          "offset": 17,
+          "scheduledMs": 6266.666666666666,
+          "dispatchedMs": 6266.900000000023,
+          "paintedMs": 6279.841552734375,
+          "sourceFile": "873.jpg",
+          "tick": 437
+        },
+        {
+          "step": 258,
+          "offset": 18,
+          "scheduledMs": 6283.333333333334,
+          "dispatchedMs": 6284.099999999977,
+          "paintedMs": 6296.632568359375,
+          "sourceFile": "875.jpg",
+          "tick": 438
+        },
+        {
+          "step": 259,
+          "offset": 19,
+          "scheduledMs": 6300,
+          "dispatchedMs": 6304.900000000023,
+          "paintedMs": 6312.8642578125,
+          "sourceFile": "877.jpg",
+          "tick": 439
+        },
+        {
+          "step": 260,
+          "offset": 20,
+          "scheduledMs": 6316.666666666666,
+          "dispatchedMs": 6317.099999999977,
+          "paintedMs": 6330.261474609375,
+          "sourceFile": "879.jpg",
+          "tick": 440
+        },
+        {
+          "step": 261,
+          "offset": 21,
+          "scheduledMs": 6333.333333333334,
+          "dispatchedMs": 6337.5,
+          "paintedMs": 6346.91259765625,
+          "sourceFile": "881.jpg",
+          "tick": 441
+        },
+        {
+          "step": 262,
+          "offset": 22,
+          "scheduledMs": 6350,
+          "dispatchedMs": 6350.099999999977,
+          "paintedMs": 6363.44580078125,
+          "sourceFile": "883.jpg",
+          "tick": 442
+        },
+        {
+          "step": 263,
+          "offset": 23,
+          "scheduledMs": 6366.666666666666,
+          "dispatchedMs": 6366.699999999953,
+          "paintedMs": 6380.0244140625,
+          "sourceFile": "885.jpg",
+          "tick": 443
+        },
+        {
+          "step": 264,
+          "offset": 24,
+          "scheduledMs": 6383.333333333334,
+          "dispatchedMs": 6388.300000000047,
+          "paintedMs": 6396.2548828125,
+          "sourceFile": "887.jpg",
+          "tick": 444
+        },
+        {
+          "step": 265,
+          "offset": 25,
+          "scheduledMs": 6400,
+          "dispatchedMs": 6400.5,
+          "paintedMs": 6413.638671875,
+          "sourceFile": "889.jpg",
+          "tick": 445
+        },
+        {
+          "step": 266,
+          "offset": 26,
+          "scheduledMs": 6416.666666666666,
+          "dispatchedMs": 6420.900000000023,
+          "paintedMs": 6430.064697265625,
+          "sourceFile": "891.jpg",
+          "tick": 446
+        },
+        {
+          "step": 267,
+          "offset": 27,
+          "scheduledMs": 6433.333333333334,
+          "dispatchedMs": 6438.199999999953,
+          "paintedMs": 6447.382080078125,
+          "sourceFile": "893.jpg",
+          "tick": 447
+        },
+        {
+          "step": 268,
+          "offset": 28,
+          "scheduledMs": 6450,
+          "dispatchedMs": 6450.599999999977,
+          "paintedMs": 6463.863525390625,
+          "sourceFile": "895.jpg",
+          "tick": 448
+        },
+        {
+          "step": 269,
+          "offset": 29,
+          "scheduledMs": 6466.666666666666,
+          "dispatchedMs": 6470.099999999977,
+          "paintedMs": 6479.587646484375,
+          "sourceFile": "897.jpg",
+          "tick": 449
+        },
+        {
+          "step": 270,
+          "offset": 30,
+          "scheduledMs": 6483.333333333334,
+          "dispatchedMs": 6487.900000000023,
+          "paintedMs": 6496.830078125,
+          "sourceFile": "899.jpg",
+          "tick": 450
+        },
+        {
+          "step": 271,
+          "offset": 31,
+          "scheduledMs": 6500,
+          "dispatchedMs": 6500.099999999977,
+          "paintedMs": 6513.103515625,
+          "sourceFile": "901.jpg",
+          "tick": 451
+        },
+        {
+          "step": 272,
+          "offset": 32,
+          "scheduledMs": 6516.666666666666,
+          "dispatchedMs": 6516.900000000023,
+          "paintedMs": 6529.9599609375,
+          "sourceFile": "903.jpg",
+          "tick": 452
+        },
+        {
+          "step": 273,
+          "offset": 33,
+          "scheduledMs": 6533.333333333334,
+          "dispatchedMs": 6534.300000000047,
+          "paintedMs": 6547.399169921875,
+          "sourceFile": "905.jpg",
+          "tick": 453
+        },
+        {
+          "step": 274,
+          "offset": 34,
+          "scheduledMs": 6550,
+          "dispatchedMs": 6553.699999999953,
+          "paintedMs": 6563.950439453125,
+          "sourceFile": "907.jpg",
+          "tick": 454
+        },
+        {
+          "step": 275,
+          "offset": 35,
+          "scheduledMs": 6566.666666666666,
+          "dispatchedMs": 6571.199999999953,
+          "paintedMs": 6582.552734375,
+          "sourceFile": "909.jpg",
+          "tick": 455
+        },
+        {
+          "step": 276,
+          "offset": 36,
+          "scheduledMs": 6583.333333333334,
+          "dispatchedMs": 6586.900000000023,
+          "paintedMs": 6596.8056640625,
+          "sourceFile": "911.jpg",
+          "tick": 456
+        },
+        {
+          "step": 277,
+          "offset": 37,
+          "scheduledMs": 6600,
+          "dispatchedMs": 6600,
+          "paintedMs": 6613.33349609375,
+          "sourceFile": "913.jpg",
+          "tick": 457
+        },
+        {
+          "step": 278,
+          "offset": 38,
+          "scheduledMs": 6616.666666666666,
+          "dispatchedMs": 6621.599999999977,
+          "paintedMs": 6630.99951171875,
+          "sourceFile": "915.jpg",
+          "tick": 458
+        },
+        {
+          "step": 279,
+          "offset": 39,
+          "scheduledMs": 6633.333333333334,
+          "dispatchedMs": 6638.300000000047,
+          "paintedMs": 6646.438720703125,
+          "sourceFile": "917.jpg",
+          "tick": 459
+        },
+        {
+          "step": 280,
+          "offset": 40,
+          "scheduledMs": 6650,
+          "dispatchedMs": 6654.699999999953,
+          "paintedMs": 6664.8427734375,
+          "sourceFile": "919.jpg",
+          "tick": 460
+        },
+        {
+          "step": 281,
+          "offset": 41,
+          "scheduledMs": 6666.666666666666,
+          "dispatchedMs": 6671.099999999977,
+          "paintedMs": 6680.264892578125,
+          "sourceFile": "921.jpg",
+          "tick": 461
+        },
+        {
+          "step": 282,
+          "offset": 42,
+          "scheduledMs": 6683.333333333334,
+          "dispatchedMs": 6683.599999999977,
+          "paintedMs": 6696.605224609375,
+          "sourceFile": "923.jpg",
+          "tick": 462
+        },
+        {
+          "step": 283,
+          "offset": 43,
+          "scheduledMs": 6700,
+          "dispatchedMs": 6700.900000000023,
+          "paintedMs": 6716.519287109375,
+          "sourceFile": "925.jpg",
+          "tick": 463
+        },
+        {
+          "step": 284,
+          "offset": 44,
+          "scheduledMs": 6716.666666666666,
+          "dispatchedMs": 6716.699999999953,
+          "paintedMs": 6730.594482421875,
+          "sourceFile": "927.jpg",
+          "tick": 464
+        },
+        {
+          "step": 285,
+          "offset": 45,
+          "scheduledMs": 6733.333333333334,
+          "dispatchedMs": 6733.699999999953,
+          "paintedMs": 6746.874267578125,
+          "sourceFile": "929.jpg",
+          "tick": 465
+        },
+        {
+          "step": 286,
+          "offset": 46,
+          "scheduledMs": 6750,
+          "dispatchedMs": 6750.199999999953,
+          "paintedMs": 6763.466064453125,
+          "sourceFile": "931.jpg",
+          "tick": 466
+        },
+        {
+          "step": 287,
+          "offset": 47,
+          "scheduledMs": 6766.666666666666,
+          "dispatchedMs": 6766.699999999953,
+          "paintedMs": 6789.808349609375,
+          "sourceFile": "933.jpg",
+          "tick": 467
+        },
+        {
+          "step": 288,
+          "offset": 48,
+          "scheduledMs": 6783.333333333334,
+          "dispatchedMs": 6788.099999999977,
+          "paintedMs": 6796.224853515625,
+          "sourceFile": "935.jpg",
+          "tick": 468
+        },
+        {
+          "step": 289,
+          "offset": 49,
+          "scheduledMs": 6800,
+          "dispatchedMs": 6804.5,
+          "paintedMs": 6813.9345703125,
+          "sourceFile": "937.jpg",
+          "tick": 469
+        },
+        {
+          "step": 290,
+          "offset": 50,
+          "scheduledMs": 6816.666666666666,
+          "dispatchedMs": 6821.199999999953,
+          "paintedMs": 6830.437744140625,
+          "sourceFile": "939.jpg",
+          "tick": 470
+        },
+        {
+          "step": 291,
+          "offset": 51,
+          "scheduledMs": 6833.333333333334,
+          "dispatchedMs": 6836.900000000023,
+          "paintedMs": 6846.80126953125,
+          "sourceFile": "941.jpg",
+          "tick": 471
+        },
+        {
+          "step": 292,
+          "offset": 52,
+          "scheduledMs": 6850,
+          "dispatchedMs": 6850.099999999977,
+          "paintedMs": 6862.77001953125,
+          "sourceFile": "943.jpg",
+          "tick": 472
+        },
+        {
+          "step": 293,
+          "offset": 53,
+          "scheduledMs": 6866.666666666666,
+          "dispatchedMs": 6867,
+          "paintedMs": 6880.06396484375,
+          "sourceFile": "945.jpg",
+          "tick": 473
+        },
+        {
+          "step": 294,
+          "offset": 54,
+          "scheduledMs": 6883.333333333334,
+          "dispatchedMs": 6888.400000000023,
+          "paintedMs": 6896.15478515625,
+          "sourceFile": "947.jpg",
+          "tick": 474
+        },
+        {
+          "step": 295,
+          "offset": 55,
+          "scheduledMs": 6900,
+          "dispatchedMs": 6900.400000000023,
+          "paintedMs": 6913.17919921875,
+          "sourceFile": "949.jpg",
+          "tick": 475
+        },
+        {
+          "step": 296,
+          "offset": 56,
+          "scheduledMs": 6916.666666666666,
+          "dispatchedMs": 6921.400000000023,
+          "paintedMs": 6929.66943359375,
+          "sourceFile": "951.jpg",
+          "tick": 476
+        },
+        {
+          "step": 297,
+          "offset": 57,
+          "scheduledMs": 6933.333333333334,
+          "dispatchedMs": 6937.900000000023,
+          "paintedMs": 6947.820556640625,
+          "sourceFile": "953.jpg",
+          "tick": 477
+        },
+        {
+          "step": 298,
+          "offset": 58,
+          "scheduledMs": 6950,
+          "dispatchedMs": 6950,
+          "paintedMs": 6962.59130859375,
+          "sourceFile": "955.jpg",
+          "tick": 478
+        },
+        {
+          "step": 299,
+          "offset": 59,
+          "scheduledMs": 6966.666666666666,
+          "dispatchedMs": 6966.900000000023,
+          "paintedMs": 6979.424072265625,
+          "sourceFile": "957.jpg",
+          "tick": 479
+        },
+        {
+          "step": 300,
+          "offset": 60,
+          "scheduledMs": 6983.333333333334,
+          "dispatchedMs": 6983.900000000023,
+          "paintedMs": 6996.5986328125,
+          "sourceFile": "959.jpg",
+          "tick": 480
+        },
+        {
+          "step": 301,
+          "offset": 59,
+          "scheduledMs": 7000,
+          "dispatchedMs": 7003.900000000023,
+          "paintedMs": 7012.9833984375,
+          "sourceFile": "961.jpg",
+          "tick": 481
+        },
+        {
+          "step": 302,
+          "offset": 58,
+          "scheduledMs": 7016.666666666666,
+          "dispatchedMs": 7022.199999999953,
+          "paintedMs": 7029.66357421875,
+          "sourceFile": "963.jpg",
+          "tick": 482
+        },
+        {
+          "step": 303,
+          "offset": 57,
+          "scheduledMs": 7033.333333333334,
+          "dispatchedMs": 7037.900000000023,
+          "paintedMs": 7046.634521484375,
+          "sourceFile": "965.jpg",
+          "tick": 483
+        },
+        {
+          "step": 304,
+          "offset": 56,
+          "scheduledMs": 7050,
+          "dispatchedMs": 7054.900000000023,
+          "paintedMs": 7062.39990234375,
+          "sourceFile": "967.jpg",
+          "tick": 484
+        },
+        {
+          "step": 305,
+          "offset": 55,
+          "scheduledMs": 7066.666666666666,
+          "dispatchedMs": 7066.699999999953,
+          "paintedMs": 7079.302978515625,
+          "sourceFile": "969.jpg",
+          "tick": 485
+        },
+        {
+          "step": 306,
+          "offset": 54,
+          "scheduledMs": 7083.333333333334,
+          "dispatchedMs": 7083.599999999977,
+          "paintedMs": 7096.510498046875,
+          "sourceFile": "971.jpg",
+          "tick": 486
+        },
+        {
+          "step": 307,
+          "offset": 53,
+          "scheduledMs": 7100,
+          "dispatchedMs": 7100.800000000047,
+          "paintedMs": 7112.668212890625,
+          "sourceFile": "973.jpg",
+          "tick": 487
+        },
+        {
+          "step": 308,
+          "offset": 52,
+          "scheduledMs": 7116.666666666666,
+          "dispatchedMs": 7117,
+          "paintedMs": 7129.85400390625,
+          "sourceFile": "975.jpg",
+          "tick": 488
+        },
+        {
+          "step": 309,
+          "offset": 51,
+          "scheduledMs": 7133.333333333334,
+          "dispatchedMs": 7134.099999999977,
+          "paintedMs": 7146.252685546875,
+          "sourceFile": "977.jpg",
+          "tick": 489
+        },
+        {
+          "step": 310,
+          "offset": 50,
+          "scheduledMs": 7150,
+          "dispatchedMs": 7154.5,
+          "paintedMs": 7163.633544921875,
+          "sourceFile": "979.jpg",
+          "tick": 490
+        },
+        {
+          "step": 311,
+          "offset": 49,
+          "scheduledMs": 7166.666666666666,
+          "dispatchedMs": 7170.900000000023,
+          "paintedMs": 7180.21923828125,
+          "sourceFile": "981.jpg",
+          "tick": 491
+        },
+        {
+          "step": 312,
+          "offset": 48,
+          "scheduledMs": 7183.333333333334,
+          "dispatchedMs": 7183.5,
+          "paintedMs": 7196.73095703125,
+          "sourceFile": "983.jpg",
+          "tick": 492
+        },
+        {
+          "step": 313,
+          "offset": 47,
+          "scheduledMs": 7200,
+          "dispatchedMs": 7204.800000000047,
+          "paintedMs": 7213.8818359375,
+          "sourceFile": "985.jpg",
+          "tick": 493
+        },
+        {
+          "step": 314,
+          "offset": 46,
+          "scheduledMs": 7216.666666666666,
+          "dispatchedMs": 7217.099999999977,
+          "paintedMs": 7230.2666015625,
+          "sourceFile": "987.jpg",
+          "tick": 494
+        },
+        {
+          "step": 315,
+          "offset": 45,
+          "scheduledMs": 7233.333333333334,
+          "dispatchedMs": 7237.5,
+          "paintedMs": 7248.2001953125,
+          "sourceFile": "989.jpg",
+          "tick": 495
+        },
+        {
+          "step": 316,
+          "offset": 44,
+          "scheduledMs": 7250,
+          "dispatchedMs": 7250.5,
+          "paintedMs": 7263.774658203125,
+          "sourceFile": "991.jpg",
+          "tick": 496
+        },
+        {
+          "step": 317,
+          "offset": 43,
+          "scheduledMs": 7266.666666666666,
+          "dispatchedMs": 7271.099999999977,
+          "paintedMs": 7280.47119140625,
+          "sourceFile": "993.jpg",
+          "tick": 497
+        },
+        {
+          "step": 318,
+          "offset": 42,
+          "scheduledMs": 7283.333333333334,
+          "dispatchedMs": 7287.699999999953,
+          "paintedMs": 7296.846435546875,
+          "sourceFile": "995.jpg",
+          "tick": 498
+        },
+        {
+          "step": 319,
+          "offset": 41,
+          "scheduledMs": 7300,
+          "dispatchedMs": 7300.099999999977,
+          "paintedMs": 7313.3818359375,
+          "sourceFile": "997.jpg",
+          "tick": 499
+        },
+        {
+          "step": 320,
+          "offset": 40,
+          "scheduledMs": 7316.666666666666,
+          "dispatchedMs": 7321.599999999977,
+          "paintedMs": 7330.49755859375,
+          "sourceFile": "999.jpg",
+          "tick": 500
+        },
+        {
+          "step": 321,
+          "offset": 39,
+          "scheduledMs": 7333.333333333334,
+          "dispatchedMs": 7333.699999999953,
+          "paintedMs": 7346.880615234375,
+          "sourceFile": "1001.jpg",
+          "tick": 501
+        },
+        {
+          "step": 322,
+          "offset": 38,
+          "scheduledMs": 7350,
+          "dispatchedMs": 7350.199999999953,
+          "paintedMs": 7363.30615234375,
+          "sourceFile": "1003.jpg",
+          "tick": 502
+        },
+        {
+          "step": 323,
+          "offset": 37,
+          "scheduledMs": 7366.666666666666,
+          "dispatchedMs": 7371.5,
+          "paintedMs": 7379.7216796875,
+          "sourceFile": "1005.jpg",
+          "tick": 503
+        },
+        {
+          "step": 324,
+          "offset": 36,
+          "scheduledMs": 7383.333333333334,
+          "dispatchedMs": 7388,
+          "paintedMs": 7397.13427734375,
+          "sourceFile": "1007.jpg",
+          "tick": 504
+        },
+        {
+          "step": 325,
+          "offset": 35,
+          "scheduledMs": 7400,
+          "dispatchedMs": 7404.300000000047,
+          "paintedMs": 7413.41357421875,
+          "sourceFile": "1009.jpg",
+          "tick": 505
+        },
+        {
+          "step": 326,
+          "offset": 34,
+          "scheduledMs": 7416.666666666666,
+          "dispatchedMs": 7416.699999999953,
+          "paintedMs": 7431.110107421875,
+          "sourceFile": "1011.jpg",
+          "tick": 506
+        },
+        {
+          "step": 327,
+          "offset": 33,
+          "scheduledMs": 7433.333333333334,
+          "dispatchedMs": 7438.800000000047,
+          "paintedMs": 7446.92138671875,
+          "sourceFile": "1013.jpg",
+          "tick": 507
+        },
+        {
+          "step": 328,
+          "offset": 32,
+          "scheduledMs": 7450,
+          "dispatchedMs": 7454.199999999953,
+          "paintedMs": 7463.425048828125,
+          "sourceFile": "1015.jpg",
+          "tick": 508
+        },
+        {
+          "step": 329,
+          "offset": 31,
+          "scheduledMs": 7466.666666666666,
+          "dispatchedMs": 7466.699999999953,
+          "paintedMs": 7480.446533203125,
+          "sourceFile": "1017.jpg",
+          "tick": 509
+        },
+        {
+          "step": 330,
+          "offset": 30,
+          "scheduledMs": 7483.333333333334,
+          "dispatchedMs": 7484.300000000047,
+          "paintedMs": 7496.57177734375,
+          "sourceFile": "1019.jpg",
+          "tick": 510
+        },
+        {
+          "step": 331,
+          "offset": 29,
+          "scheduledMs": 7500,
+          "dispatchedMs": 7504.900000000023,
+          "paintedMs": 7513.09814453125,
+          "sourceFile": "1021.jpg",
+          "tick": 511
+        },
+        {
+          "step": 332,
+          "offset": 28,
+          "scheduledMs": 7516.666666666666,
+          "dispatchedMs": 7521.400000000023,
+          "paintedMs": 7530.3759765625,
+          "sourceFile": "1023.jpg",
+          "tick": 512
+        },
+        {
+          "step": 333,
+          "offset": 27,
+          "scheduledMs": 7533.333333333334,
+          "dispatchedMs": 7533.699999999953,
+          "paintedMs": 7546.89599609375,
+          "sourceFile": "1025.jpg",
+          "tick": 513
+        },
+        {
+          "step": 334,
+          "offset": 26,
+          "scheduledMs": 7550,
+          "dispatchedMs": 7550.099999999977,
+          "paintedMs": 7563.25634765625,
+          "sourceFile": "1027.jpg",
+          "tick": 514
+        },
+        {
+          "step": 335,
+          "offset": 25,
+          "scheduledMs": 7566.666666666666,
+          "dispatchedMs": 7571.5,
+          "paintedMs": 7580.467041015625,
+          "sourceFile": "1029.jpg",
+          "tick": 515
+        },
+        {
+          "step": 336,
+          "offset": 24,
+          "scheduledMs": 7583.333333333334,
+          "dispatchedMs": 7583.699999999953,
+          "paintedMs": 7596.860595703125,
+          "sourceFile": "1031.jpg",
+          "tick": 516
+        },
+        {
+          "step": 337,
+          "offset": 23,
+          "scheduledMs": 7600,
+          "dispatchedMs": 7600.099999999977,
+          "paintedMs": 7613.61962890625,
+          "sourceFile": "1033.jpg",
+          "tick": 517
+        },
+        {
+          "step": 338,
+          "offset": 22,
+          "scheduledMs": 7616.666666666666,
+          "dispatchedMs": 7616.800000000047,
+          "paintedMs": 7630.181396484375,
+          "sourceFile": "1035.jpg",
+          "tick": 518
+        },
+        {
+          "step": 339,
+          "offset": 21,
+          "scheduledMs": 7633.333333333334,
+          "dispatchedMs": 7633.5,
+          "paintedMs": 7646.847900390625,
+          "sourceFile": "1037.jpg",
+          "tick": 519
+        },
+        {
+          "step": 340,
+          "offset": 20,
+          "scheduledMs": 7650,
+          "dispatchedMs": 7650,
+          "paintedMs": 7663.253173828125,
+          "sourceFile": "1039.jpg",
+          "tick": 520
+        },
+        {
+          "step": 341,
+          "offset": 19,
+          "scheduledMs": 7666.666666666666,
+          "dispatchedMs": 7671.400000000023,
+          "paintedMs": 7679.6630859375,
+          "sourceFile": "1041.jpg",
+          "tick": 521
+        },
+        {
+          "step": 342,
+          "offset": 18,
+          "scheduledMs": 7683.333333333334,
+          "dispatchedMs": 7688,
+          "paintedMs": 7698.466796875,
+          "sourceFile": "1043.jpg",
+          "tick": 522
+        },
+        {
+          "step": 343,
+          "offset": 17,
+          "scheduledMs": 7700,
+          "dispatchedMs": 7704.800000000047,
+          "paintedMs": 7712.888916015625,
+          "sourceFile": "1045.jpg",
+          "tick": 523
+        },
+        {
+          "step": 344,
+          "offset": 16,
+          "scheduledMs": 7716.666666666666,
+          "dispatchedMs": 7721.300000000047,
+          "paintedMs": 7730.40478515625,
+          "sourceFile": "1047.jpg",
+          "tick": 524
+        },
+        {
+          "step": 345,
+          "offset": 15,
+          "scheduledMs": 7733.333333333334,
+          "dispatchedMs": 7733.599999999977,
+          "paintedMs": 7746.6943359375,
+          "sourceFile": "1049.jpg",
+          "tick": 525
+        },
+        {
+          "step": 346,
+          "offset": 14,
+          "scheduledMs": 7750,
+          "dispatchedMs": 7751,
+          "paintedMs": 7763.708984375,
+          "sourceFile": "1051.jpg",
+          "tick": 526
+        },
+        {
+          "step": 347,
+          "offset": 13,
+          "scheduledMs": 7766.666666666666,
+          "dispatchedMs": 7771.599999999977,
+          "paintedMs": 7779.6494140625,
+          "sourceFile": "1053.jpg",
+          "tick": 527
+        },
+        {
+          "step": 348,
+          "offset": 12,
+          "scheduledMs": 7783.333333333334,
+          "dispatchedMs": 7783.900000000023,
+          "paintedMs": 7796.745361328125,
+          "sourceFile": "1055.jpg",
+          "tick": 528
+        },
+        {
+          "step": 349,
+          "offset": 11,
+          "scheduledMs": 7800,
+          "dispatchedMs": 7800,
+          "paintedMs": 7814.128173828125,
+          "sourceFile": "1057.jpg",
+          "tick": 529
+        },
+        {
+          "step": 350,
+          "offset": 10,
+          "scheduledMs": 7816.666666666666,
+          "dispatchedMs": 7821.400000000023,
+          "paintedMs": 7830.767822265625,
+          "sourceFile": "1059.jpg",
+          "tick": 530
+        },
+        {
+          "step": 351,
+          "offset": 9,
+          "scheduledMs": 7833.333333333334,
+          "dispatchedMs": 7838,
+          "paintedMs": 7847.18603515625,
+          "sourceFile": "1061.jpg",
+          "tick": 531
+        },
+        {
+          "step": 352,
+          "offset": 8,
+          "scheduledMs": 7850,
+          "dispatchedMs": 7854.5,
+          "paintedMs": 7863.8134765625,
+          "sourceFile": "1063.jpg",
+          "tick": 532
+        },
+        {
+          "step": 353,
+          "offset": 7,
+          "scheduledMs": 7866.666666666666,
+          "dispatchedMs": 7872.099999999977,
+          "paintedMs": 7880.5107421875,
+          "sourceFile": "1065.jpg",
+          "tick": 533
+        },
+        {
+          "step": 354,
+          "offset": 6,
+          "scheduledMs": 7883.333333333334,
+          "dispatchedMs": 7887.800000000047,
+          "paintedMs": 7896.760009765625,
+          "sourceFile": "1067.jpg",
+          "tick": 534
+        },
+        {
+          "step": 355,
+          "offset": 5,
+          "scheduledMs": 7900,
+          "dispatchedMs": 7900,
+          "paintedMs": 7912.843017578125,
+          "sourceFile": "1069.jpg",
+          "tick": 535
+        },
+        {
+          "step": 356,
+          "offset": 4,
+          "scheduledMs": 7916.666666666666,
+          "dispatchedMs": 7917.199999999953,
+          "paintedMs": 7930.406494140625,
+          "sourceFile": "1071.jpg",
+          "tick": 536
+        },
+        {
+          "step": 357,
+          "offset": 3,
+          "scheduledMs": 7933.333333333334,
+          "dispatchedMs": 7933.599999999977,
+          "paintedMs": 7946.689208984375,
+          "sourceFile": "1073.jpg",
+          "tick": 537
+        },
+        {
+          "step": 358,
+          "offset": 2,
+          "scheduledMs": 7950,
+          "dispatchedMs": 7950.900000000023,
+          "paintedMs": 7962.7958984375,
+          "sourceFile": "1075.jpg",
+          "tick": 538
+        },
+        {
+          "step": 359,
+          "offset": 1,
+          "scheduledMs": 7966.666666666666,
+          "dispatchedMs": 7967.099999999977,
+          "paintedMs": 7979.755615234375,
+          "sourceFile": "1077.jpg",
+          "tick": 539
+        },
+        {
+          "step": 360,
+          "offset": 0,
+          "scheduledMs": 7983.333333333334,
+          "dispatchedMs": 7984,
+          "paintedMs": 7996.755615234375,
+          "sourceFile": "1079.jpg",
+          "tick": 540
+        }
+      ]
+    }
+  ]
+}

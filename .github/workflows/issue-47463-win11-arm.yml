@@ -75,7 +75,21 @@ jobs:
       - name: Install baseline dependencies with their original xterm patches
         working-directory: baseline
         run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Record both hidden Electron surfaces with the same timed wheel input
+        timeout-minutes: 3
+        run: node .github/issue-47463/edges.cjs baseline realtime realtime
+      - name: Save timestamped 60 Hz surfaces and input traces
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: realtime-scroll
+          retention-days: 7
+          compression-level: 0
+          path: |
+            realtime/*/live.json
+            realtime/*/*.jpg
       - name: Measure both revisions without capture overhead
+        if: success() || failure()
         run: |
           Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture
           git -C baseline rev-parse HEAD

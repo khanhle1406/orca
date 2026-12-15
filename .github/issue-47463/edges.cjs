@@ -8,6 +8,7 @@ const [baseArg, outArg, captureArg] = process.argv.slice(2)
 const baseline = path.resolve(baseArg)
 const out = path.resolve(outArg)
 const grab = captureArg === 'capture'
+const realtime = captureArg === 'realtime'
 const viewport = { width: 608, height: 480, deviceScaleFactor: 1.25, mobile: false }
 const round = (value) => Math.round(value * 10) / 10
 function summarize(records) {
@@ -48,6 +49,64 @@ function summarize(records) {
     parseMs: duration(records, 'parsed')
   }
 }
+/** @returns {Promise<void>} */
+async function recordVideo(app, cdp, page, config, dest, label) {
+  const screen = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95 })
+  fs.writeFileSync(path.join(dest, 'start.jpg'), Buffer.from(screen.data, 'base64'))
+  await app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows()[0]
+    if (
+      win.isVisible() ||
+      !win.webContents.isOffscreen() ||
+      win.webContents.getFrameRate() !== 60
+    ) {
+      throw new Error('Expected a hidden 60 Hz surface')
+    }
+    const frames = []
+    const capture = (_event, _dirty, image) => {
+      const at = performance.now()
+      const data = image.toJPEG(96)
+      frames.push({ ms: performance.timeOrigin + at, cost: performance.now() - at, data })
+    }
+    win.webContents.on('paint', capture)
+    win.webContents.invalidate()
+    globalThis.finishRecording = (output) => {
+      win.webContents.removeListener('paint', capture)
+      const disk = process.getBuiltinModule('node:fs')
+      const files = process.getBuiltinModule('node:path')
+      return frames.map(({ ms, cost, data }, i) => {
+        disk.writeFileSync(files.join(output, `${i}.jpg`), data)
+        return { ms, cost }
+      })
+    }
+  })
+  const trace = await page.evaluate(() => window.realtime())
+  const frames = await app.evaluate((_electron, output) => globalThis.finishRecording(output), dest)
+  const times = frames.map(({ ms }) => ms - trace.startMs)
+  const costs = frames.map(({ cost }) => cost)
+  fs.writeFileSync(path.join(dest, 'live.json'), JSON.stringify({ config, trace, times, costs }))
+  console.log(label, {
+    frames: frames.length,
+    ticks: trace.ticks.length,
+    first: times[0],
+    last: times.at(-1),
+    up: trace.up,
+    down: trace.down,
+    drained: trace.drained,
+    decodes: trace.decodes,
+    lastColumnX: trace.lastColumnX,
+    maxCaptureMs: Math.max(...costs)
+  })
+  if (
+    config.dpr !== 1.25 ||
+    !times.length ||
+    times[0] >= 0 ||
+    times.at(-1) < 8000 ||
+    times.some((ms, i) => !Number.isFinite(ms) || (i && ms < times[i - 1]))
+  ) {
+    throw new Error('Missing or unordered paint timestamps')
+  }
+}
 async function exercise(label, dir) {
   const dest = path.join(out, label)
   const scratch = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'orca-edges-'))
@@ -82,6 +141,8 @@ async function exercise(label, dir) {
     bundle: true,
     nodePaths: [path.join(root, 'node_modules')],
     alias: {
+      realtime: path.join(__dirname, 'realtime.ts'),
+      'seeded-previews': path.join(__dirname, 'seeded-previews.ts'),
       '@/lib/workspace/creation/new-workspace': path.join(__dirname, 'platform.ts'),
       '@/store/index': path.join(__dirname, 'platform.ts')
     },
@@ -92,7 +153,7 @@ async function exercise(label, dir) {
   })
   const app = await _electron.launch({
     executablePath: load('electron'),
-    args: [path.join(scratch, 'hidden.cjs'), '--user-data-dir=' + path.join(scratch, 'profile')],
+    args: [path.join(scratch, 'hidden.cjs'), `--user-data-dir=${path.join(scratch, 'profile')}`],
     timeout: 25000
   })
   try {
@@ -107,16 +168,23 @@ async function exercise(label, dir) {
     await page.waitForFunction(() => typeof window.prepare === 'function', null, { timeout: 12000 })
     const config = await page.evaluate(() => window.prepare())
     console.log(label, config)
+    if (realtime) {
+      await recordVideo(app, cdp, page, config, dest, label)
+      if (errors.length) {
+        throw new Error(errors.join('\n'))
+      }
+      return
+    }
     const save = async (n) => {
       let timer
       const image = await Promise.race([
         cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95, fromSurface: true }),
         new Promise((_, reject) => {
-          timer = setTimeout(() => reject(Error('CDP screenshot timed out at step ' + n)), 6500)
+          timer = setTimeout(() => reject(new Error(`CDP screenshot timed out at step ${n}`)), 6500)
         })
       ]).finally(() => clearTimeout(timer))
       fs.writeFileSync(
-        path.join(dest, String(n).padStart(3, '0') + '.jpg'),
+        path.join(dest, `${String(n).padStart(3, '0')}.jpg`),
         Buffer.from(image.data, 'base64')
       )
     }
@@ -132,7 +200,9 @@ async function exercise(label, dir) {
       records.push(
         ...(await page.evaluate(async (size) => {
           const items = []
-          for (let n = 1; n <= size; n++) items.push(await window.step(n))
+          for (let n = 1; n <= size; n++) {
+            items.push(await window.step(n))
+          }
           return items
         }, config.cycle * 2))
       )
@@ -143,7 +213,9 @@ async function exercise(label, dir) {
       path.join(dest, grab ? 'capture.json' : 'metrics.json'),
       JSON.stringify({ config, result, records }, null, 2)
     )
-    if (errors.length) throw Error(errors.join('\n'))
+    if (errors.length) {
+      throw new Error(errors.join('\n'))
+    }
     if (
       config.dpr !== 1.25 ||
       result.steps !== (grab ? 120 : 240) ||
@@ -153,8 +225,9 @@ async function exercise(label, dir) {
       result.exits !== result.entries ||
       result.firstVisibleMs.length !== 3 ||
       result.openSync
-    )
-      throw Error('Invalid replay')
+    ) {
+      throw new Error('Invalid replay')
+    }
     if (
       label === 'after' &&
       (result.firstVisibleMs.includes(null) ||
@@ -162,16 +235,20 @@ async function exercise(label, dir) {
         result.staleFrames ||
         result.wrongFrames ||
         result.decodesAfterFirstPass)
-    )
-      throw Error('Missing preview, stale pixels or repeated decoding after first pass')
-    if (result.gapFrames)
+    ) {
+      throw new Error('Missing preview, stale pixels or repeated decoding after first pass')
+    }
+    if (result.gapFrames) {
       console.warn(label, 'Incomplete image samples on first pass', result.gapSteps)
+    }
   } finally {
     await app.close()
   }
 }
 async function main() {
-  if (process.env.ORCA_BACKGROUND_LAUNCH !== '1') throw Error('Background mode required')
+  if (process.env.ORCA_BACKGROUND_LAUNCH !== '1') {
+    throw new Error('Background mode required')
+  }
   await exercise('before', baseline)
   await exercise('after', root)
 }

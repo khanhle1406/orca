@@ -1,0 +1,132 @@
+import { Terminal } from '@xterm/xterm'
+import { ImageAddon } from '@xterm/addon-image'
+import { buildInlineImageAddonOptions } from './src/renderer/src/lib/pane-manager/terminal-rendering/terminal-inline-image-options'
+import { repaintTerminalAfterImageAdded } from './src/renderer/src/lib/pane-manager/terminal-rendering/terminal-image-added-repaint'
+import { attachTerminalMouseWheelMultiplier } from './src/renderer/src/lib/pane-manager/terminal-input/pane-terminal-mouse-wheel'
+window.sample = async (): Promise<object> => {
+  const term = new Terminal({
+    allowProposedApi: true,
+    rows: 40,
+    cols: 104,
+    scrollback: 5000,
+    fontSize: 14,
+    lineHeight: 1.1
+  })
+  term.open(document.getElementById('terminal'))
+  const addon = new ImageAddon(buildInlineImageAddonOptions())
+  term.loadAddon(addon)
+  repaintTerminalAfterImageAdded(term, addon)
+  attachTerminalMouseWheelMultiplier(term)
+  const send = (text: string): Promise<void> => new Promise((resolve) => term.write(text, resolve))
+  const paint = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve))
+  const native = window.createImageBitmap.bind(window)
+  let decodes = 0
+  window.createImageBitmap = (...args: unknown[]): Promise<ImageBitmap> => {
+    decodes++
+    return native(...args)
+  }
+  await send(
+    Array.from({ length: 2500 }, (_, i) => 'Seeded terminal message ' + i + '\r\n').join('')
+  )
+  await send('\x1b[?1049h\x1b[?1000h\x1b[?1006h\x1b[?25l')
+  await paint()
+  const { width, height } = term.dimensions.css.cell
+  const pngs = ['#ec4e37', '#4ab581', '#2785ce'].map((fill: string, i: number): string => {
+    const c = document.createElement('canvas')
+    c.width = 680
+    c.height = 216
+    const ctx = c.getContext('2d')
+    ctx.fillStyle = fill
+    ctx.fillRect(0, 0, 680, 216)
+    ctx.fillStyle = 'white'
+    ctx.font = '24px monospace'
+    ctx.fillText('Preview ' + (i + 1), 20, 48)
+    for (let j = 0; j < 85; j++) ctx.fillRect(j * 8, 210 - ((j * 13 + 7 * i) % 132), 5, 130)
+    return c.toDataURL().split(',')[1]
+  })
+  const kitty = (s: string): string => '\x1b_G' + s + '\x1b\\'
+  const frame = (step: number, first: boolean): string => {
+    let out = '\x1b[?2026h\x1b[?25l'
+    for (let i = 0; i < 3; i++) {
+      const id = i + 1
+      const pos = '\x1b[' + (2 + step + 10 * i) + ';4H'
+      if (!first) out += kitty('a=d,d=i,i=' + id + ',q=2')
+      out +=
+        pos +
+        (first
+          ? kitty('a=T,f=100,t=d,i=' + id + ',q=2,c=60,r=8,C=1;' + pngs[i])
+          : kitty('a=p,i=' + id + ',q=2,c=60,r=8,C=1'))
+    }
+    return out + '\x1b[40;1H\x1b[?2026l'
+  }
+  await send(frame(0, true))
+  for (let i = 0; i < 20; i++) await paint()
+  const canvas = (): HTMLCanvasElement => document.querySelector('.xterm-image-layer-top')
+  const check = (step: number): number => {
+    if (!canvas()) return 3
+    const ctx = canvas().getContext('2d')
+    let missed = 0
+    for (let i = 0; i < 3; i++) {
+      const row = 1 + step + i * 10
+      const y = Math.round(row * height)
+      const h = Math.round((row + 8) * height) - y
+      const pixels = ctx.getImageData(Math.round(width * 16), y, 1, h).data
+      for (let k = 3; k < pixels.length; k += 4)
+        if (pixels[k] !== 255) {
+          missed++
+          break
+        }
+    }
+    return missed
+  }
+  const initial = check(0)
+  let missing = 0,
+    reports = 0,
+    up = 0,
+    down = 0
+  term.onData((s: string) => {
+    reports++
+    if (s.includes('[<64;')) up++
+    if (s.includes('[<65;')) down++
+  })
+  const times: number[] = []
+  const warmed = decodes
+  for (let k = 1; k <= 72; k++) {
+    const dir = (k - 1) % 18 < 9 ? 1 : -1
+    const step = 9 - Math.abs((k % 18) - 9)
+    const e = new WheelEvent('wheel', {
+      deltaMode: 0,
+      deltaY: dir * 100,
+      clientX: 144,
+      clientY: 184,
+      bubbles: true,
+      cancelable: true
+    })
+    Object.defineProperty(e, 'wheelDeltaY', { value: -120 * dir })
+    term.element.querySelector('.xterm-screen').dispatchEvent(e)
+    await Promise.resolve()
+    const start = performance.now()
+    await send(frame(step, false))
+    await paint()
+    times.push(performance.now() - start)
+    missing += check(step)
+  }
+  times.sort((a, b) => a - b)
+  return {
+    dpr: devicePixelRatio,
+    width,
+    height,
+    pngLengths: pngs.map((p) => p.length),
+    initial,
+    missing,
+    frames: times.length,
+    decodesAtStart: warmed,
+    decodesDuringScroll: decodes - warmed,
+    reports,
+    up,
+    down,
+    p50: times[36],
+    p95: times[68],
+    lastSync: term.modes.synchronizedOutputMode
+  }
+}

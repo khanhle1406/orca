@@ -1,0 +1,43 @@
+name: Inline image scroll on Windows 11 ARM
+on:
+  push:
+    branches: [test/issue-47463-win11-arm]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-scroll:
+    if: github.repository == 'khanhle1406/orca'
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Record Windows version and architecture
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture
+          [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          cache-pnpm-store: 'false'
+          cache-pnpm-verification: 'false'
+          native-runtime: none
+      - name: Exercise three inline previews at 125 percent display scaling in hidden Electron
+        run: node .github/issue-47463/fixture.cjs
+      - name: Exercise split ConPTY output, image placement, and wheel input
+        if: success() || failure()
+        shell: bash
+        run: |
+          pnpm test \
+            src/renderer/src/components/terminal-pane/pty-connection/output/write-pty-output-to-xterm.test.ts \
+            src/renderer/src/lib/pane-manager/terminal-rendering/terminal-kitty-image-placement.test.ts \
+            src/renderer/src/lib/pane-manager/terminal-output/pane-terminal-output-queue-chunks.test.ts \
+            src/renderer/src/lib/pane-manager/terminal-input/pane-terminal-tui-wheel-reports.test.ts \
+            src/renderer/src/components/terminal-pane/pty-transport/input/pty-input-write-queue.test.ts \
+            src/shared/terminal/protocol/escape/terminal-kitty-apc-filter.test.ts \
+            --maxWorkers=2

@@ -48,3 +48,49 @@ jobs:
             src/renderer/src/components/terminal-pane/pty-transport/input/pty-input-write-queue.test.ts \
             src/shared/terminal/protocol/escape/terminal-kitty-apc-filter.test.ts \
             --maxWorkers=2
+
+  viewport-edges:
+    if: github.repository == 'khanhle1406/orca'
+    runs-on: windows-11-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          cache-pnpm-store: 'false'
+          cache-pnpm-verification: 'false'
+          native-runtime: none
+      - name: Check out the unmodified PR base
+        uses: actions/checkout@v6
+        with:
+          ref: 6fd698865263b05d4076c60125310a72848fcc3c
+          path: baseline
+          persist-credentials: false
+      - name: Install baseline dependencies with their original xterm patches
+        working-directory: baseline
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Measure both revisions without capture overhead
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture
+          git -C baseline rev-parse HEAD
+          git rev-parse HEAD
+          node .github/issue-47463/edges.cjs baseline samples
+      - name: Record a separate replay with CDP screenshots
+        if: success() || failure()
+        timeout-minutes: 4
+        run: node .github/issue-47463/edges.cjs baseline samples capture
+      - name: Keep only seeded terminal captures and measurement data
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: viewport-edges
+          retention-days: 7
+          path: |
+            samples/*/*.json
+            samples/*/*.jpg

@@ -46,6 +46,7 @@ jobs:
             src/renderer/src/lib/pane-manager/terminal-output/pane-terminal-output-queue-chunks.test.ts \
             src/renderer/src/lib/pane-manager/terminal-input/pane-terminal-tui-wheel-reports.test.ts \
             src/renderer/src/components/terminal-pane/pty-transport/input/pty-input-write-queue.test.ts \
+            src/main/daemon/emulation/headless-kitty-apc-filter.test.ts \
             src/shared/terminal/protocol/escape/terminal-kitty-apc-filter.test.ts \
             --maxWorkers=2
 
@@ -69,7 +70,7 @@ jobs:
       - name: Check out the unmodified PR base
         uses: actions/checkout@v6
         with:
-          ref: 6fd698865263b05d4076c60125310a72848fcc3c
+          ref: 537e0625f6ac65af3c9271f4d266caa2956ac0f8
           path: baseline
           persist-credentials: false
       - name: Install baseline dependencies with their original xterm patches

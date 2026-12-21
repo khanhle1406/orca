@@ -144,6 +144,14 @@ export class ImageRenderer extends Disposable implements IDisposable {
     this._renderService?.refreshRows(0, this._terminal.rows - 1);
   }
 
+  public refreshRows(start: number, end: number): void {
+    const maxRow = this._terminal.rows - 1;
+    if (maxRow < 0) return;
+    const clampedStart = Math.max(0, Math.min(start, maxRow));
+    const clampedEnd = Math.max(clampedStart, Math.min(end, maxRow));
+    this._renderService?.refreshRows(clampedStart, clampedEnd);
+  }
+
   /**
    * Clear a region of the image layer canvas.
    */
@@ -176,9 +184,9 @@ export class ImageRenderer extends Disposable implements IDisposable {
   }
 
   /**
-   * Draw neighboring tiles on the image layer canvas.
+   * Draw neighboring tiles (including multi-row strips) on the image layer canvas.
    */
-  public draw(imgSpec: IImageSpec, tileId: number, col: number, row: number, count: number = 1): void {
+  public draw(imgSpec: IImageSpec, tileId: number, col: number, row: number, count: number = 1, rowCount: number = 1): void {
     const ctx = this._layers.get(imgSpec.layer);
     if (!ctx) {
       return;
@@ -190,10 +198,65 @@ export class ImageRenderer extends Disposable implements IDisposable {
       return;
     }
 
-    this._rescaleImage(imgSpec, width, height);
-    const img = imgSpec.actual!;
+    const skipRescale = imgSpec.cols !== undefined && imgSpec.placedRows !== undefined;
+    if (imgSpec.actual && !skipRescale) {
+      this._rescaleImage(imgSpec, width, height);
+    }
+    const img = imgSpec.actual ?? imgSpec.fallback;
+    if (!img) {
+      return;
+    }
+
+    if (imgSpec.cols !== undefined && imgSpec.placedRows !== undefined) {
+      const isActual = img === imgSpec.actual;
+      const gridCols = Math.max(1, imgSpec.cols);
+      const gridRows = Math.max(1, imgSpec.rows ?? imgSpec.placedRows);
+      const tileCol = tileId % gridCols;
+      const tileRow = Math.floor(tileId / gridCols);
+      const effCount = Math.min(count, gridCols - tileCol);
+      const effRowCount = Math.min(rowCount, gridRows - tileRow);
+      if (effCount <= 0 || effRowCount <= 0) {
+        return;
+      }
+      const rawCropX = isActual ? (imgSpec.cropX ?? 0) : (imgSpec.fallbackCropX ?? 0);
+      const rawCropY = isActual ? (imgSpec.cropY ?? 0) : (imgSpec.fallbackCropY ?? 0);
+      const rawCropW = isActual ? (imgSpec.cropW ?? img.width) : (imgSpec.fallbackCropW ?? img.width);
+      const rawCropH = isActual ? (imgSpec.cropH ?? img.height) : (imgSpec.fallbackCropH ?? img.height);
+      const srcX0 = Math.max(0, Math.min(rawCropX, img.width));
+      const srcY0 = Math.max(0, Math.min(rawCropY, img.height));
+      const srcW = Math.max(0, Math.min(rawCropW, img.width - srcX0));
+      const srcH = Math.max(0, Math.min(rawCropH, img.height - srcY0));
+      if (srcW <= 0 || srcH <= 0) {
+        return;
+      }
+      const scaleToGrid = imgSpec.scaleToGrid !== false;
+      const { width: sourceWidth, height: sourceHeight } = imgSpec.origCellSize;
+      const sx = scaleToGrid
+        ? srcX0 + (tileCol / gridCols) * srcW
+        : srcX0 + tileCol * sourceWidth;
+      const sy = scaleToGrid
+        ? srcY0 + (tileRow / gridRows) * srcH
+        : srcY0 + tileRow * sourceHeight;
+      const sw = scaleToGrid
+        ? Math.min(img.width - sx, (effCount / gridCols) * srcW)
+        : Math.min(srcX0 + srcW - sx, effCount * sourceWidth);
+      const sh = scaleToGrid
+        ? Math.min(img.height - sy, (effRowCount / gridRows) * srcH)
+        : Math.min(srcY0 + srcH - sy, effRowCount * sourceHeight);
+      if (sw <= 0 || sh <= 0) {
+        return;
+      }
+      // Match clearLines and adjacent strips at fractional Windows display scales.
+      const dx = Math.round(col * width);
+      const dy = Math.round(row * height);
+      const dw = Math.round((col + (scaleToGrid ? effCount : sw / sourceWidth)) * width) - dx;
+      const dh = Math.round((row + (scaleToGrid ? effRowCount : sh / sourceHeight)) * height) - dy;
+      ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+      return;
+    }
+
     const { width: sourceWidth, height: sourceHeight } = imgSpec.actualCellSize;
-    const cols = Math.ceil(img.width / sourceWidth);
+    const cols = imgSpec.cols ?? Math.ceil(img.width / sourceWidth);
 
     const sx = (tileId % cols) * sourceWidth;
     const sy = Math.floor(tileId / cols) * sourceHeight;
@@ -202,7 +265,11 @@ export class ImageRenderer extends Disposable implements IDisposable {
 
     // safari bug: never access image source out of bounds
     const finalWidth = count * sourceWidth + sx > img.width ? img.width - sx : count * sourceWidth;
-    const finalHeight = sy + sourceHeight > img.height ? img.height - sy : sourceHeight;
+    const totalHeight = rowCount * sourceHeight;
+    const finalHeight = sy + totalHeight > img.height ? img.height - sy : totalHeight;
+    if (finalWidth <= 0 || finalHeight <= 0) {
+      return;
+    }
 
     // Floor all pixel offsets to get stable tile mapping without any overflows.
     // Note: For not pixel perfect aligned cells like in the DOM renderer
@@ -289,10 +356,46 @@ export class ImageRenderer extends Disposable implements IDisposable {
     if (width === -1 || height === -1) {
       return;
     }
-    this._rescaleImage(imgSpec, width, height);
+    const skipRescale = imgSpec.cols !== undefined && imgSpec.placedRows !== undefined;
+    if (!skipRescale) {
+      this._rescaleImage(imgSpec, width, height);
+    }
     const img = imgSpec.actual!;
+    if (imgSpec.cols !== undefined && imgSpec.placedRows !== undefined) {
+      const gridCols = Math.max(1, imgSpec.cols);
+      const gridRows = Math.max(1, imgSpec.rows ?? imgSpec.placedRows);
+      const srcX0 = Math.max(0, Math.min(imgSpec.cropX ?? 0, img.width));
+      const srcY0 = Math.max(0, Math.min(imgSpec.cropY ?? 0, img.height));
+      const srcW = Math.max(0, Math.min(imgSpec.cropW ?? img.width, img.width - srcX0));
+      const srcH = Math.max(0, Math.min(imgSpec.cropH ?? img.height, img.height - srcY0));
+      const tileCol = tileId % gridCols;
+      const tileRow = Math.floor(tileId / gridCols);
+      const scaleToGrid = imgSpec.scaleToGrid !== false;
+      const { width: sourceWidth, height: sourceHeight } = imgSpec.origCellSize;
+      const sx = scaleToGrid
+        ? srcX0 + (tileCol / gridCols) * srcW
+        : srcX0 + tileCol * sourceWidth;
+      const sy = scaleToGrid
+        ? srcY0 + (tileRow / gridRows) * srcH
+        : srcY0 + tileRow * sourceHeight;
+      const sw = scaleToGrid
+        ? Math.min(img.width - sx, srcW / gridCols)
+        : Math.min(srcX0 + srcW - sx, sourceWidth);
+      const sh = scaleToGrid
+        ? Math.min(img.height - sy, srcH / gridRows)
+        : Math.min(srcY0 + srcH - sy, sourceHeight);
+      const tileW = scaleToGrid ? width : sw * width / sourceWidth;
+      const tileH = scaleToGrid ? height : sh * height / sourceHeight;
+      const canvas = ImageRenderer.createCanvas(this.document, Math.max(1, Math.ceil(tileW)), Math.max(1, Math.ceil(tileH)));
+      const ctx = canvas.getContext('2d');
+      if (ctx && sw > 0 && sh > 0) {
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+        return canvas;
+      }
+      return undefined;
+    }
     const { width: sourceWidth, height: sourceHeight } = imgSpec.actualCellSize;
-    const cols = Math.ceil(img.width / sourceWidth);
+    const cols = imgSpec.cols ?? Math.ceil(img.width / sourceWidth);
     const sx = (tileId % cols) * sourceWidth;
     const sy = Math.floor(tileId / cols) * sourceHeight;
     const finalWidth = sourceWidth + sx > img.width ? img.width - sx : sourceWidth;

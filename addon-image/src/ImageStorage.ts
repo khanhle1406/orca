@@ -31,6 +31,44 @@ class ImageTileInfo {
  *
  * TODO: image composition for overwrites
  */
+function isImageBitmap(img: HTMLCanvasElement | ImageBitmap | undefined): img is ImageBitmap {
+  return Boolean(img && typeof (img as ImageBitmap).close === 'function');
+}
+
+interface IFallback {
+  placement: IImageSpec;
+  bitmap: ImageBitmap;
+  onRelease?: () => void;
+  cropX?: number;
+  cropY?: number;
+  cropW?: number;
+  cropH?: number;
+}
+
+function releaseFallback(fallback: IFallback): void {
+  if (fallback.onRelease) fallback.onRelease();
+  else fallback.bitmap.close();
+}
+
+function matchesPlacement(fallback: IFallback, target: IImageSpec): boolean {
+  const { placement, bitmap, cropX = 0, cropY = 0, cropW, cropH } = fallback;
+  return placement.bufferType === target.bufferType
+    && placement.layer === target.layer
+    && placement.zIndex === target.zIndex
+    && placement.cols === target.cols
+    && placement.rows === target.rows
+    && placement.placedCol === target.placedCol
+    && placement.placedRow === target.placedRow
+    && placement.placedRows === target.placedRows
+    && placement.scaleToGrid === target.scaleToGrid
+    && (target.scaleToGrid || (placement.origCellSize.width === target.origCellSize.width
+      && placement.origCellSize.height === target.origCellSize.height))
+    && cropX === (target.cropX ?? 0)
+    && cropY === (target.cropY ?? 0)
+    && (cropW ?? bitmap.width) === (target.cropW || bitmap.width - cropX)
+    && (cropH ?? bitmap.height) === (target.cropH || bitmap.height - cropY);
+}
+
 export class ImageStorage implements IDisposable {
   // storage
   private _images: Map<number, IImageSpec> = new Map();
@@ -45,12 +83,15 @@ export class ImageStorage implements IDisposable {
   // hard limit of stored pixels (fallback limit of 10 MB)
   private _pixelLimit: number = 2500000;
   private _workCell: CellData = new CellData();
+  private _erasedFallback: IFallback | undefined;
+  private _erasedFallbackTimer: ReturnType<typeof setTimeout> | undefined;
 
   private _viewportMetrics: { cols: number, rows: number };
   public onImageAdded: (() => void) | undefined;
   public onImageDeleted: ((storageId: number) => void) | undefined;
   // Placeholder cells carry image references in text and colors, not tile attributes.
   public onRenderLine: ((line: IBufferLine, row: number, cols: number) => void) | undefined;
+  public retainLayers: (() => boolean) | undefined;
 
   constructor(
     private _terminal: ITerminalExt,
@@ -75,7 +116,80 @@ export class ImageStorage implements IDisposable {
     this.reset();
   }
 
+  private _clearErasedFallback(bufferType?: 'alternate' | 'normal', refreshIfEmpty = false): void {
+    if (!this._erasedFallback) {
+      return;
+    }
+    if (bufferType && this._erasedFallback.placement.bufferType !== bufferType) {
+      return;
+    }
+    if (this._erasedFallbackTimer !== undefined) {
+      clearTimeout(this._erasedFallbackTimer);
+      this._erasedFallbackTimer = undefined;
+    }
+    const stashed = this._erasedFallback;
+    this._erasedFallback = undefined;
+    releaseFallback(stashed);
+    if (refreshIfEmpty) {
+      this._renderer.refreshAll();
+    }
+  }
+
+  private _detachFallback(id: number, spec: IImageSpec): IFallback | undefined {
+    let result: IFallback;
+    if (isImageBitmap(spec.orig)) {
+      result = {
+        placement: spec, bitmap: spec.orig, onRelease: spec.onRelease,
+        cropX: spec.cropX, cropY: spec.cropY, cropW: spec.cropW, cropH: spec.cropH
+      };
+      spec.onRelease = undefined;
+      this._delImg(id, false);
+    } else if (spec.fallback) {
+      result = {
+        placement: spec, bitmap: spec.fallback, onRelease: spec.fallbackOnRelease,
+        cropX: spec.fallbackCropX, cropY: spec.fallbackCropY, cropW: spec.fallbackCropW, cropH: spec.fallbackCropH
+      };
+      spec.fallback = undefined;
+      spec.fallbackOnRelease = undefined;
+      this._delImg(id);
+    } else {
+      return undefined;
+    }
+    spec.marker?.dispose();
+    return result;
+  }
+
+  private _stashErasedFallback(id: number, spec: IImageSpec): void {
+    const fallback = this._detachFallback(id, spec);
+    if (!fallback) {
+      this.deleteImage(id);
+      return;
+    }
+    this._clearErasedFallback();
+    this._erasedFallback = fallback;
+    this._erasedFallbackTimer = setTimeout(() => {
+      this._erasedFallbackTimer = undefined;
+      this._clearErasedFallback(undefined, true);
+    }, 100);
+  }
+
+  private _takeErasedFallback(target: IImageSpec): IFallback | undefined {
+    const stashed = this._erasedFallback;
+    if (!stashed) return undefined;
+    if (!matchesPlacement(stashed, target)) {
+      this._clearErasedFallback(undefined, true);
+      return undefined;
+    }
+    if (this._erasedFallbackTimer !== undefined) {
+      clearTimeout(this._erasedFallbackTimer);
+      this._erasedFallbackTimer = undefined;
+    }
+    this._erasedFallback = undefined;
+    return stashed;
+  }
+
   public reset(): void {
+    this._clearErasedFallback();
     for (const id of [...this._images.keys()]) {
       this.deleteImage(id);
     }
@@ -106,27 +220,50 @@ export class ImageStorage implements IDisposable {
         if (spec.actual && spec.actual !== spec.orig) {
           storedPixels += spec.actual.width * spec.actual.height;
         }
+      } else if (spec.pendingPixels) {
+        storedPixels += spec.pendingPixels;
       }
+      if (spec.fallback) {
+        storedPixels += spec.fallback.width * spec.fallback.height;
+      }
+    }
+    if (this._erasedFallback) {
+      storedPixels += this._erasedFallback.bitmap.width * this._erasedFallback.bitmap.height;
     }
     return storedPixels;
   }
 
-  private _delImg(id: number): void {
+  private _delImg(id: number, closeOrig = true): HTMLCanvasElement | ImageBitmap | undefined {
     const spec = this._images.get(id);
-    if (!spec) return;
+    if (!spec) return undefined;
     this._images.delete(id);
-    // FIXME: really ugly workaround to get bitmaps deallocated :(
-    if (window.ImageBitmap && spec.orig instanceof ImageBitmap) {
-      spec.orig.close();
+    if (closeOrig) {
+      if (spec.onRelease) {
+        spec.onRelease();
+        spec.onRelease = undefined;
+      } else if (!spec.sharedBitmap && window.ImageBitmap && spec.orig instanceof ImageBitmap) {
+        spec.orig.close();
+      }
+    }
+    if (spec.fallback) {
+      if (spec.fallbackOnRelease) {
+        spec.fallbackOnRelease();
+        spec.fallbackOnRelease = undefined;
+      } else {
+        spec.fallback.close();
+      }
+      spec.fallback = undefined;
     }
     this.onImageDeleted?.(id);
     this._renderer.refreshAll();
+    return closeOrig ? undefined : spec.orig;
   }
 
   /**
    * Wipe canvas and images on alternate buffer.
    */
   public wipeAlternate(): void {
+    this._clearErasedFallback('alternate');
     // remove all alternate tagged images
     const zero = [];
     for (const [id, spec] of this._images.entries()) {
@@ -153,6 +290,25 @@ export class ImageStorage implements IDisposable {
       spec.marker?.dispose();
       this._delImg(id);
     }
+  }
+
+  public stashKittyFallback(id: number): void {
+    const spec = this._images.get(id);
+    if (!spec) return;
+    if (spec.bufferType === 'alternate') {
+      this._stashErasedFallback(id, spec);
+    } else {
+      this.deleteImage(id);
+    }
+  }
+
+  public detachImage(id: number): HTMLCanvasElement | ImageBitmap | undefined {
+    const spec = this._images.get(id);
+    if (!spec) return undefined;
+    // Remove before disposing marker so endMarker.onDispose does not close the detached bitmap.
+    const orig = this._delImg(id, false);
+    spec.marker?.dispose();
+    return orig;
   }
 
   public addUnplacedImage(img: HTMLCanvasElement | ImageBitmap, opts: IAddImageOpts): number {
@@ -196,17 +352,150 @@ export class ImageStorage implements IDisposable {
    *   - cursorPos:  'vt340' for bottom-left, 'iip' for bottom.right.
    * @returns The internal image ID assigned to the stored image.
    */
-  public addImage(img: HTMLCanvasElement | ImageBitmap, opts: IAddImageOpts): number {
-    // never allow storage to exceed memory limit
-    this._evictOldest(img.width * img.height);
+  private _hasPlacedCells(id: number, spec: IImageSpec): boolean {
+    if (spec.virtual) {
+      return true;
+    }
+    if (spec.tileCount < 1) {
+      return false;
+    }
+    if (spec.bufferType !== this._terminal.buffer.active.type) {
+      return true;
+    }
+    const buffer = this._terminal._core.buffer;
+    if (spec.bufferType === 'normal') {
+      const marker = spec.marker;
+      if (!marker || marker.isDisposed || marker.line < 0) {
+        return false;
+      }
+      const fastPayload = buffer.lines.get(marker.line)?.getExtended(spec.placedCol ?? 0)?.payload;
+      if (fastPayload instanceof ImageTileInfo && fastPayload.imageId === id) {
+        return true;
+      }
+      const minLine = Math.max(0, marker.line - (spec.placedRows ?? 1) + 1);
+      for (let y = marker.line; y >= minLine; --y) {
+        const line = buffer.lines.get(y);
+        if (!line) {
+          continue;
+        }
+        for (let x = 0; x < line.length; ++x) {
+          const payload = line.getExtended(x)?.payload;
+          if (payload instanceof ImageTileInfo && payload.imageId === id) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    if (spec.placedRow !== undefined && spec.placedCol !== undefined) {
+      const fastPayload = buffer.lines.get(spec.placedRow)?.getExtended(spec.placedCol)?.payload;
+      if (fastPayload instanceof ImageTileInfo && fastPayload.imageId === id) {
+        return true;
+      }
+    }
+    for (let y = 0; y < this._terminal.rows; ++y) {
+      const line = buffer.lines.get(y);
+      if (!line) {
+        continue;
+      }
+      for (let x = 0; x < this._terminal.cols; ++x) {
+        const payload = line.getExtended(x)?.payload;
+        if (payload instanceof ImageTileInfo && payload.imageId === id) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  public hasLiveImage(id: number): boolean {
+    const spec = this._images.get(id);
+    if (!spec) {
+      return false;
+    }
+    if (!this._hasPlacedCells(id, spec)) {
+      spec.marker?.dispose();
+      this._delImg(id);
+      return false;
+    }
+    return true;
+  }
+
+  public completePendingImage(
+    id: number,
+    img: HTMLCanvasElement | ImageBitmap,
+    opts?: {
+      cropX?: number;
+      cropY?: number;
+      cropW?: number;
+      cropH?: number;
+      sharedBitmap?: boolean;
+      onRelease?: () => void;
+    }
+  ): boolean {
+    const spec = this._images.get(id);
+    if (!spec || spec.orig !== undefined) {
+      return false;
+    }
+    if (!this._hasPlacedCells(id, spec)) {
+      spec.marker?.dispose();
+      this._delImg(id);
+      return false;
+    }
+    const releasedPixels = (spec.pendingPixels ?? 0) + (spec.fallback ? spec.fallback.width * spec.fallback.height : 0);
+    const additionalPixels = Math.max(0, img.width * img.height - releasedPixels);
+    if (additionalPixels > 0) {
+      this._evictOldest(additionalPixels);
+    }
+    if (this._images.get(id) !== spec) {
+      return false;
+    }
+    if (spec.fallback) {
+      if (spec.fallbackOnRelease) {
+        spec.fallbackOnRelease();
+        spec.fallbackOnRelease = undefined;
+      } else {
+        spec.fallback.close();
+      }
+      spec.fallback = undefined;
+    }
+    spec.pendingPixels = undefined;
+    spec.orig = img;
+    spec.actual = img;
+    if (opts) {
+      if (opts.cropX !== undefined) spec.cropX = opts.cropX;
+      if (opts.cropY !== undefined) spec.cropY = opts.cropY;
+      if (opts.cropW !== undefined) spec.cropW = opts.cropW;
+      if (opts.cropH !== undefined) spec.cropH = opts.cropH;
+      if (opts.sharedBitmap !== undefined) spec.sharedBitmap = opts.sharedBitmap;
+      if (opts.onRelease !== undefined) spec.onRelease = opts.onRelease;
+    }
+    this.onImageAdded?.();
+    if (spec.bufferType === 'alternate' && spec.placedRow !== undefined && spec.placedRows !== undefined) {
+      const startRow = Math.max(0, spec.placedRow - Math.max(0, spec.placedRows - 1));
+      this._renderer.refreshRows(startRow, spec.placedRow);
+    } else {
+      this._renderer.refreshAll();
+    }
+    return true;
+  }
+
+  public addImage(img: HTMLCanvasElement | ImageBitmap | undefined, opts: IAddImageOpts): number {
+    const initialPixels = img ? img.width * img.height : (opts.pendingPixels ?? 0);
+    if (initialPixels > this._pixelLimit) {
+      if (opts.onRelease) opts.onRelease();
+      else if (!opts.sharedBitmap && isImageBitmap(img)) img.close();
+      return 0;
+    }
 
     // calc rows x cols needed to display the image
     let cellSize = this._renderer.cellSize;
     if (cellSize.width === -1 || cellSize.height === -1) {
       cellSize = CELL_SIZE_DEFAULT;
     }
-    const cols = Math.ceil(img.width / cellSize.width);
-    const rows = Math.ceil(img.height / cellSize.height);
+    const cols = opts.cols ?? (img ? Math.ceil(img.width / cellSize.width) : 0);
+    const rows = opts.rows ?? (img ? Math.ceil(img.height / cellSize.height) : 0);
 
     const imageId = ++this._lastId;
 
@@ -218,28 +507,56 @@ export class ImageStorage implements IDisposable {
     let offset = originX;
     let tileCount = 0;
 
-    if (!opts.scrolling) {
+    if (!opts.scrolling && opts.origin !== 'cursor') {
       buffer.x = 0;
       buffer.y = 0;
       offset = 0;
     }
 
+    let placedRows = 0;
+    let lastPlacedRow = buffer.y;
     this._terminal._core._inputHandler._dirtyRowTracker.markDirty(buffer.y);
     for (let row = 0; row < rows; ++row) {
-      const line = buffer.lines.get(buffer.y + buffer.ybase)!;
+      if (buffer.y >= termRows) break;
+      const line = buffer.lines.get(buffer.y + buffer.ybase);
+      if (!line) break;
+      let rowWritten = false;
       for (let col = 0; col < cols; ++col) {
         if (offset + col >= termCols) break;
         this._writeToCell(line, offset + col, imageId, row * cols + col);
         tileCount++;
+        rowWritten = true;
+      }
+      if (rowWritten) {
+        placedRows++;
+        lastPlacedRow = buffer.y;
       }
       if (opts.scrolling) {
         if (row < rows - 1) this._terminal._core._inputHandler.lineFeed();
-      } else {
-        if (++buffer.y >= termRows) break;
+      } else if (row < rows - 1) {
+        if (++buffer.y >= termRows) {
+          buffer.y = termRows - 1;
+          break;
+        }
       }
       buffer.x = offset;
     }
     this._terminal._core._inputHandler._dirtyRowTracker.markDirty(buffer.y);
+
+    // Register eviction marker at the bottom image row before non-scrolling cursor restore.
+    const endMarker = this._terminal.registerMarker(0);
+    endMarker?.onDispose(() => {
+      const spec = this._images.get(imageId);
+      if (!spec) {
+        return;
+      }
+      const isClearing = Boolean((this._terminal._core.buffer as { _isClearing?: boolean })._isClearing);
+      if (isClearing) {
+        this._stashErasedFallback(imageId, spec);
+      } else {
+        this._delImg(imageId);
+      }
+    });
 
     // cursor positioning modes
     if (opts.scrolling) {
@@ -253,50 +570,54 @@ export class ImageStorage implements IDisposable {
       buffer.y = originY;
     }
 
-    // deleted images with zero tile count
-    const zero = [];
-    for (const [id, spec] of this._images.entries()) {
-      if (spec.tileCount < 1 && !spec.virtual) {
-        spec.marker?.dispose();
-        zero.push(id);
-      }
-    }
-    for (const id of zero) {
-      this._delImg(id);
-    }
-
-    // eviction marker:
-    // delete the image when the marker gets disposed
-    const endMarker = this._terminal.registerMarker(0);
-    endMarker?.onDispose(() => {
-      const spec = this._images.get(imageId);
-      if (spec) {
-        this._delImg(imageId);
-      }
-    });
-
-    // since markers do not work on alternate for some reason,
-    // we evict images here manually
-    if (this._terminal.buffer.active.type === 'alternate') {
-      this._evictOnAlternate();
-    }
-
+    const activeBufferType = this._terminal.buffer.active.type;
     // create storage entry
     const imgSpec: IImageSpec = {
       orig: img,
       origCellSize: cellSize,
       actual: img,
+      cropX: opts.cropX,
+      cropY: opts.cropY,
+      cropW: opts.cropW,
+      cropH: opts.cropH,
+      sharedBitmap: opts.sharedBitmap,
+      onRelease: opts.onRelease,
       actualCellSize: { ...cellSize },  // clone needed, since later modified
+      pendingPixels: img ? undefined : initialPixels,
       marker: endMarker || undefined,
       tileCount,
-      bufferType: this._terminal.buffer.active.type,
+      cols: opts.cols,
+      rows: opts.rows,
+      scaleToGrid: opts.scaleToGrid,
+      placedCol: offset,
+      placedRow: lastPlacedRow,
+      placedRows,
+      bufferType: activeBufferType,
       layer: opts.layer,
       zIndex: opts.zIndex
     };
 
+    const fallback = this._pruneUnreferencedImages(!img && tileCount > 0 ? imgSpec : undefined);
+    const remaining = this._evictOldest(initialPixels, imageId - 1);
+    if (fallback) {
+      // A temporary preview must never displace the reservation for its replacement.
+      if (fallback.bitmap.width * fallback.bitmap.height <= remaining) {
+        imgSpec.fallback = fallback.bitmap;
+        imgSpec.fallbackOnRelease = fallback.onRelease;
+        imgSpec.fallbackCropX = fallback.cropX;
+        imgSpec.fallbackCropY = fallback.cropY;
+        imgSpec.fallbackCropW = fallback.cropW;
+        imgSpec.fallbackCropH = fallback.cropH;
+      } else {
+        releaseFallback(fallback);
+      }
+    }
+
     // finally add the image
     this._images.set(imageId, imgSpec);
-    this.onImageAdded?.();
+    if (img) {
+      this.onImageAdded?.();
+    }
     return imageId;
   }
 
@@ -310,13 +631,16 @@ export class ImageStorage implements IDisposable {
     // Determine which layers have images
     let hasTopImages = false;
     let hasBottomImages = false;
+    let hasPhysicalImages = false;
     for (const spec of this._images.values()) {
+      if (!spec.virtual) {
+        hasPhysicalImages = true;
+      }
       if (spec.layer === 'bottom') {
         hasBottomImages = true;
       } else {
         hasTopImages = true;
       }
-      if (hasTopImages && hasBottomImages) break;
     }
 
     // Lazily insert layers that are needed
@@ -328,9 +652,6 @@ export class ImageStorage implements IDisposable {
       this._renderer.insertLayerToDom('bottom');
     }
 
-    // rescale if needed
-    this._renderer.rescaleCanvas();
-
     // exit early if we dont have any images to test for
     if (!this._images.size) {
       if (!this._fullyCleared) {
@@ -338,23 +659,32 @@ export class ImageStorage implements IDisposable {
         this._fullyCleared = true;
         this._needsFullClear = false;
       }
-      if (this._renderer.hasLayer('top')) {
-        this._renderer.removeLayerFromDom('top');
-      }
-      if (this._renderer.hasLayer('bottom')) {
-        this._renderer.removeLayerFromDom('bottom');
+      if (!this.retainLayers?.()) {
+        if (this._renderer.hasLayer('top')) {
+          this._renderer.removeLayerFromDom('top');
+        }
+        if (this._renderer.hasLayer('bottom')) {
+          this._renderer.removeLayerFromDom('bottom');
+        }
       }
       return;
     }
 
+    // rescale only when images actually exist
+    this._renderer.rescaleCanvas();
+
     // Remove layers no longer needed
     if (!hasTopImages && this._renderer.hasLayer('top')) {
       this._renderer.clearAll('top');
-      this._renderer.removeLayerFromDom('top');
+      if (!this.retainLayers?.()) {
+        this._renderer.removeLayerFromDom('top');
+      }
     }
     if (!hasBottomImages && this._renderer.hasLayer('bottom')) {
       this._renderer.clearAll('bottom');
-      this._renderer.removeLayerFromDom('bottom');
+      if (!this.retainLayers?.()) {
+        this._renderer.removeLayerFromDom('bottom');
+      }
     }
 
     // buffer switches force a full clear
@@ -362,24 +692,41 @@ export class ImageStorage implements IDisposable {
       this._renderer.clearAll();
       this._fullyCleared = true;
       this._needsFullClear = false;
+    } else {
+      // Only a live tile can retain pixels, including while its replacement decodes.
+      this._renderer.clearLines(range.start, range.end);
     }
 
     const { start, end } = range;
     const buffer = this._terminal._core.buffer;
     const cols = this._terminal._core.cols;
 
-    // clear drawing area
-    this._renderer.clearLines(start, end);
-
     // Collect draw calls so we can sort by z-index (lower z drawn first).
-    const drawCalls: { imgSpec: IImageSpec, tileId: number, col: number, row: number, count: number }[] = [];
+    const drawCalls: { imageId: number, imgSpec: IImageSpec, tileId: number, col: number, row: number, count: number, rowCount: number, imgCols: number, canMerge: boolean }[] = [];
     const placeholderCalls: { col: number, row: number, count: number }[] = [];
+    const renderLines: { line: IBufferLine, row: number }[] = [];
+    const { width: currentCellWidth, height: currentCellHeight } = this._renderer.cellSize;
+    const scanTiles = hasPhysicalImages || this._opts.showPlaceholder;
+    let prevRowCalls: typeof drawCalls = [];
 
     // walk all cells in viewport and collect tiles found
     for (let row = start; row <= end; ++row) {
       const line = buffer.lines.get(row + buffer.ydisp);
-      if (!line) return;
-      this.onRenderLine?.(line, row, cols);
+      if (!line) {
+        if (this.onRenderLine) {
+          for (const item of renderLines) {
+            this.onRenderLine(item.line, item.row, cols);
+          }
+        }
+        return;
+      }
+      if (this.onRenderLine) {
+        renderLines.push({ line, row });
+      }
+      if (!scanTiles) {
+        continue;
+      }
+      const currentRowCalls: typeof drawCalls = [];
       for (let col = 0; col < cols; ++col) {
         const e = line.getExtended(col)?.payload;
         if (e instanceof ImageTileInfo) {
@@ -406,16 +753,43 @@ export class ImageStorage implements IDisposable {
               count++;
             }
             col--;
-            if (imgSpec) {
-              if (imgSpec.actual) {
-                drawCalls.push({ imgSpec, tileId: startTile, col: startCol, row, count });
+            const drawable = imgSpec ? (imgSpec.actual ?? imgSpec.fallback) : undefined;
+            if (imgSpec && drawable) {
+              // Coalesce vertically contiguous equal-width tile strips into a single draw call.
+              const canMerge = imgSpec.cols !== undefined
+                || (currentCellWidth !== -1
+                  && currentCellHeight !== -1
+                  && imgSpec.actualCellSize.width === currentCellWidth
+                  && imgSpec.actualCellSize.height === currentCellHeight);
+              const imgCols = imgSpec.cols ?? Math.ceil(drawable.width / imgSpec.actualCellSize.width);
+              const prevCall = canMerge
+                ? prevRowCalls.find(c =>
+                    c.imageId === imageId
+                    && c.col === startCol
+                    && c.count === count
+                    && c.canMerge
+                    && startTile === c.tileId + c.rowCount * c.imgCols)
+                : undefined;
+              if (prevCall) {
+                prevCall.rowCount++;
+                currentRowCalls.push(prevCall);
+              } else {
+                const call = { imageId, imgSpec, tileId: startTile, col: startCol, row, count, rowCount: 1, imgCols, canMerge };
+                drawCalls.push(call);
+                currentRowCalls.push(call);
               }
-            } else if (this._opts.showPlaceholder) {
+            } else if (!imgSpec && this._opts.showPlaceholder) {
               placeholderCalls.push({ col: startCol, row, count });
             }
             this._fullyCleared = false;
           }
         }
+      }
+      prevRowCalls = currentRowCalls;
+    }
+    if (this.onRenderLine) {
+      for (const item of renderLines) {
+        this.onRenderLine(item.line, item.row, cols);
       }
     }
 
@@ -429,7 +803,7 @@ export class ImageStorage implements IDisposable {
 
     // Draw images in z-index order
     for (const call of drawCalls) {
-      this._renderer.draw(call.imgSpec, call.tileId, call.col, call.row, call.count);
+      this._renderer.draw(call.imgSpec, call.tileId, call.col, call.row, call.count, call.rowCount);
     }
   }
 
@@ -460,11 +834,11 @@ export class ImageStorage implements IDisposable {
           continue;
         }
         const imgSpec = this._images.get(imageId);
-        if (!imgSpec) {
+        if (!imgSpec || !imgSpec.actual) {
           continue;
         }
         // found an image tile at oldCol, check if it qualifies for right exapansion
-        const tilesPerRow = Math.ceil((imgSpec.actual?.width || 0) / imgSpec.actualCellSize.width);
+        const tilesPerRow = imgSpec.cols ?? Math.ceil((imgSpec.actual?.width || 0) / imgSpec.actualCellSize.width);
         if ((e.tileId % tilesPerRow) + 1 >= tilesPerRow) {
           continue;
         }
@@ -522,7 +896,7 @@ export class ImageStorage implements IDisposable {
       const e = line.getExtended(x)?.payload;
       if (e instanceof ImageTileInfo && e.imageId && e.imageId !== -1 && e.tileId !== -1) {
         const spec = this._images.get(e.imageId);
-        if (spec) {
+        if (spec && spec.actual) {
           return this._renderer.extractTile(spec, e.tileId);
         }
       }
@@ -531,21 +905,32 @@ export class ImageStorage implements IDisposable {
 
   // TODO: Do we need some blob offloading tricks here to avoid early eviction?
   // also see https://stackoverflow.com/questions/28307789/is-there-any-limitation-on-javascript-max-blob-size
-  private _evictOldest(room: number): number {
-    const used = this._getStoredPixels();
-    let current = used;
-    while (this._pixelLimit < current + room && this._images.size) {
+  // Return the space left after reserving room for the incoming image.
+  private _evictOldest(room: number, maxId = this._lastId): number {
+    let current = this._getStoredPixels();
+    if (this._erasedFallback && current + room > this._pixelLimit) {
+      current -= this._erasedFallback.bitmap.width * this._erasedFallback.bitmap.height;
+      this._clearErasedFallback();
+    }
+    while (this._pixelLimit < current + room && this._images.size && this._lowestId < maxId) {
       const spec = this._images.get(++this._lowestId);
-      if (spec && spec.orig) {
-        current -= spec.orig.width * spec.orig.height;
-        if (spec.actual && spec.orig !== spec.actual) {
-          current -= spec.actual.width * spec.actual.height;
+      if (spec) {
+        if (spec.orig) {
+          current -= spec.orig.width * spec.orig.height;
+          if (spec.actual && spec.orig !== spec.actual) {
+            current -= spec.actual.width * spec.actual.height;
+          }
+        } else if (spec.pendingPixels) {
+          current -= spec.pendingPixels;
+        }
+        if (spec.fallback) {
+          current -= spec.fallback.width * spec.fallback.height;
         }
         spec.marker?.dispose();
         this._delImg(this._lowestId);
       }
     }
-    return used - current;
+    return this._pixelLimit - current - room;
   }
 
   private _writeToCell(line: IBufferLine, x: number, imageId: number, tileId: number): void {
@@ -575,40 +960,68 @@ export class ImageStorage implements IDisposable {
     line.setCell(x, workCell);
   }
 
-  private _evictOnAlternate(): void {
-    // nullify tile count of all images on alternate buffer
-    for (const spec of this._images.values()) {
-      if (spec.bufferType === 'alternate') {
-        spec.tileCount = 0;
+  private _pruneUnreferencedImages(transferTarget?: IImageSpec): IFallback | undefined {
+    const activeBufferType = this._terminal.buffer.active.type;
+    if (activeBufferType === 'alternate') {
+      let hasAlternatePhysical = false;
+      for (const spec of this._images.values()) {
+        if (spec.bufferType === 'alternate') {
+          if (!spec.virtual) {
+            hasAlternatePhysical = true;
+          }
+          spec.tileCount = 0;
+        }
       }
-    }
-    // re-count tiles on whole buffer
-    const buffer = this._terminal._core.buffer;
-    for (let y = 0; y < this._terminal.rows; ++y) {
-      const line = buffer.lines.get(y);
-      if (!line) {
-        continue;
-      }
-      for (let x = 0; x < this._terminal.cols; ++x) {
-        const payload = line.getExtended(x)?.payload;
-        if (payload instanceof ImageTileInfo) {
-          const spec = this._images.get(payload.imageId);
-          if (spec) {
-            spec.tileCount++;
+      if (hasAlternatePhysical) {
+        const buffer = this._terminal._core.buffer;
+        for (let y = 0; y < this._terminal.rows; ++y) {
+          const line = buffer.lines.get(y);
+          if (!line) {
+            continue;
+          }
+          for (let x = 0; x < this._terminal.cols; ++x) {
+            const payload = line.getExtended(x)?.payload;
+            if (payload instanceof ImageTileInfo) {
+              const spec = this._images.get(payload.imageId);
+              if (spec) {
+                spec.tileCount++;
+              }
+            }
           }
         }
       }
     }
-    // deleted images with zero tile count
-    const zero = [];
+
+    const deadIds: number[] = [];
     for (const [id, spec] of this._images.entries()) {
-      if (spec.bufferType === 'alternate' && !spec.tileCount && !spec.virtual) {
-        spec.marker?.dispose();
-        zero.push(id);
+      if (spec.virtual) {
+        continue;
+      }
+      if (
+        spec.tileCount < 1
+        || (activeBufferType === 'normal' && spec.bufferType === 'normal' && !this._hasPlacedCells(id, spec))
+      ) {
+        deadIds.push(id);
       }
     }
-    for (const id of zero) {
-      this._delImg(id);
+
+    let inherited: IFallback | undefined;
+    for (let i = deadIds.length - 1; i >= 0; --i) {
+      const id = deadIds[i];
+      const spec = this._images.get(id);
+      if (!spec) continue;
+      if (transferTarget && !inherited) {
+        const fallback = this._detachFallback(id, spec);
+        if (fallback) {
+          if (matchesPlacement(fallback, transferTarget)) inherited = fallback;
+          else releaseFallback(fallback);
+          continue;
+        }
+      }
+      this.deleteImage(id);
     }
+    if (transferTarget && !inherited) return this._takeErasedFallback(transferTarget);
+    this._clearErasedFallback();
+    return inherited;
   }
 }

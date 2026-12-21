@@ -22,9 +22,9 @@ import {
 } from './KittyGraphicsTypes';
 
 const enum Constants {
-  // Memory limit for base64 decoder (4MB, same as IIPHandler)
-  DECODER_KEEP_DATA = 4194304,
-  DECODER_INITIAL_DATA = 4194304, // 4MB
+  // Held memory in base64 decoder between images; zero matches IIPHandler's wasm memory cap.
+  DECODER_KEEP_DATA = 0,
+  DECODER_INITIAL_DATA = 262144, // 256KB
   // Local mirror of const enum (esbuild can't inline const enums from external packages)
   DECODER_OK = 0,
   // Maximum control data size
@@ -34,15 +34,96 @@ const enum Constants {
 }
 
 const DECODER_OK = Constants.DECODER_OK as unknown as DecodeStatus.OK;
+const MAX_CONCURRENT_PNG_DECODES = 1;
+
+const MAX_CONTENT_CACHE_ENTRIES = 4;
+const MAX_CONTENT_CACHE_BYTES = 8 * 1024 * 1024;
+const MAX_CONTENT_CACHE_ITEM_BYTES = 2 * 1024 * 1024;
+
+interface IContentCacheEntry {
+  key: string;
+  rawBytes: Uint8Array;
+  bitmap: ImageBitmap;
+  width: number;
+  height: number;
+  byteSize: number;
+  refs: number;
+  bufferType: 'alternate' | 'normal';
+}
+
+interface IPendingFileDisplay {
+  kittyId: number;
+  storageId: number;
+  bufferType: 'alternate' | 'normal';
+  cmd: IKittyCommand;
+  onSettled?: () => void;
+}
+
+interface IPendingPngDecode {
+  generation: number;
+  storageId: number;
+  kittyId: number;
+  imageEntry?: IKittyImageData;
+  bufferType: 'alternate' | 'normal';
+  blob: Blob;
+  rawBytes?: Uint8Array;
+  cropX: number;
+  cropY: number;
+  cropW: number;
+  cropH: number;
+  quiet: number;
+  placementId: number | undefined;
+  respondOnComplete: boolean;
+}
+
+function hashPngBytes(bytes: Uint8Array): string {
+  const len = bytes.byteLength;
+  let h1 = 0x811c9dc5 ^ len;
+  let h2 = 0x9e3779b1 ^ len;
+  const step = Math.max(1, Math.floor(len / 4096));
+  for (let i = 0; i < len; i += step) {
+    const b = bytes[i];
+    h1 = Math.imul(h1 ^ b, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (b + (i & 0xff)), 0x85ebca6b) >>> 0;
+  }
+  return `${len}:${h1}:${h2}`;
+}
+
+function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.byteLength !== b.byteLength) return false;
+  const len = a.byteLength;
+  const words = len >>> 2;
+  if (words > 0 && a.byteOffset % 4 === 0 && b.byteOffset % 4 === 0) {
+    const a32 = new Uint32Array(a.buffer, a.byteOffset, words);
+    const b32 = new Uint32Array(b.buffer, b.byteOffset, words);
+    for (let i = 0; i < words; i++) {
+      if (a32[i] !== b32[i]) return false;
+    }
+    for (let i = words << 2; i < len; i++) {
+      if (a[i] !== b[i]) return false;
+    }
+    return true;
+  }
+  for (let i = 0; i < len; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
 
 // Kitty graphics protocol handler with streaming base64 decoding.
 export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDisposable {
   private _aborted = false;
   private _generation = 0;
-  private _fileRead: AbortController | undefined;
+  private _inFlightDecodes = 0;
+  private _activeDecodeCount = 0;
+  private readonly _pendingDecodes: IPendingPngDecode[] = [];
+  private readonly _fileReads = new Map<AbortController, IPendingFileDisplay | undefined>();
   private _decodeError = false;
 
   private _activeDecoder: Base64Decoder | null = null;
+  private readonly _idleDecoders: Base64Decoder[] = [];
+  private readonly _contentCache: Map<string, IContentCacheEntry> = new Map();
+  private _contentCacheBytes = 0;
   private readonly _maxEncodedBytes: number;
   private readonly _initialEncodedBytes: number;
 
@@ -78,18 +159,155 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
   ) {
     // Convert decoded size limit -> max encoded bytes.
     this._maxEncodedBytes = Math.ceil(this._opts.kittySizeLimit * 4 / 3);
-    // ensure we preallocate more than configured limit while using 4mb initial size.
     this._initialEncodedBytes = Math.min(Constants.DECODER_INITIAL_DATA, this._maxEncodedBytes);
+    this._kittyStorage.onWipeAlternate = () => {
+      this._cancelFileDisplays(file => file.bufferType === 'alternate');
+      this._clearContentCache('alternate');
+    };
+    this._kittyStorage.onStorageImageDeleted = (storageId: number) => {
+      for (let i = this._pendingDecodes.length - 1; i >= 0; --i) {
+        if (this._pendingDecodes[i].storageId === storageId) {
+          this._skipPendingDecode(i);
+        }
+      }
+    };
+  }
+
+  public get isDecoding(): boolean {
+    return this._inFlightDecodes > 0 || this._pendingDecodes.length > 0 || this._pendingTransmissions.size > 0;
+  }
+
+  private _acquireDecoder(): Base64Decoder {
+    const reused = this._idleDecoders.pop();
+    if (reused) {
+      reused.init();
+      return reused;
+    }
+    const created = new Base64Decoder(Constants.DECODER_KEEP_DATA, this._maxEncodedBytes, this._initialEncodedBytes);
+    created.init();
+    return created;
+  }
+
+  private _recycleDecoder(decoder: Base64Decoder): void {
+    decoder.release();
+    if (this._idleDecoders.length < 2) {
+      this._idleDecoders.push(decoder);
+    }
+  }
+
+  private _releaseContentEntry(entry: IContentCacheEntry): void {
+    entry.refs = Math.max(0, entry.refs - 1);
+    if (entry.refs === 0) {
+      entry.bitmap.close();
+    }
+  }
+
+  private _clearContentCache(bufferType?: 'alternate' | 'normal'): void {
+    for (const [k, entry] of [...this._contentCache.entries()]) {
+      if (bufferType && entry.bufferType !== bufferType) continue;
+      this._contentCache.delete(k);
+      this._contentCacheBytes = Math.max(0, this._contentCacheBytes - entry.byteSize);
+      this._releaseContentEntry(entry);
+    }
+  }
+
+  private _storeInContentCache(
+    rawBytes: Uint8Array,
+    bitmap: ImageBitmap,
+    bufferType: 'alternate' | 'normal'
+  ): { bitmap: ImageBitmap; onRelease: () => void } | undefined {
+    if (rawBytes.byteLength === 0 || rawBytes.byteLength > MAX_CONTENT_CACHE_ITEM_BYTES) {
+      return undefined;
+    }
+    const key = hashPngBytes(rawBytes);
+    const existing = this._contentCache.get(key);
+    if (existing && bytesEqual(existing.rawBytes, rawBytes)) {
+      if (existing.bitmap !== bitmap) {
+        bitmap.close();
+      }
+      return this._retainContentEntry(existing);
+    }
+    const bitmapBytes = bitmap.width * bitmap.height * 4;
+    const itemSize = rawBytes.byteLength + bitmapBytes;
+    if (itemSize > MAX_CONTENT_CACHE_BYTES) {
+      return undefined;
+    }
+    while (
+      this._contentCache.size >= MAX_CONTENT_CACHE_ENTRIES
+      || this._contentCacheBytes + itemSize > MAX_CONTENT_CACHE_BYTES
+    ) {
+      const oldest = this._contentCache.entries().next().value as [string, IContentCacheEntry] | undefined;
+      if (!oldest) break;
+      this._contentCache.delete(oldest[0]);
+      this._contentCacheBytes = Math.max(0, this._contentCacheBytes - oldest[1].byteSize);
+      this._releaseContentEntry(oldest[1]);
+    }
+    if (existing && this._contentCache.get(key) === existing) {
+      this._contentCache.delete(key);
+      this._contentCacheBytes = Math.max(0, this._contentCacheBytes - existing.byteSize);
+      this._releaseContentEntry(existing);
+    }
+    const entry: IContentCacheEntry = {
+      key,
+      rawBytes,
+      bitmap,
+      width: bitmap.width,
+      height: bitmap.height,
+      byteSize: itemSize,
+      refs: 1,
+      bufferType
+    };
+    this._contentCache.set(key, entry);
+    this._contentCacheBytes += itemSize;
+    return this._retainContentEntry(entry);
+  }
+
+  private _lookupContentCache(rawBytes: Uint8Array): { bitmap: ImageBitmap; width: number; height: number; onRelease: () => void } | undefined {
+    if (this._contentCache.size === 0 || rawBytes.byteLength === 0 || rawBytes.byteLength > MAX_CONTENT_CACHE_ITEM_BYTES) {
+      return undefined;
+    }
+    const key = hashPngBytes(rawBytes);
+    const entry = this._contentCache.get(key);
+    if (!entry || !bytesEqual(entry.rawBytes, rawBytes)) {
+      return undefined;
+    }
+    this._contentCache.delete(key);
+    this._contentCache.set(key, entry);
+    const lease = this._retainContentEntry(entry);
+    return { bitmap: lease.bitmap, width: entry.width, height: entry.height, onRelease: lease.onRelease };
+  }
+
+  private _retainContentEntry(entry: IContentCacheEntry): { bitmap: ImageBitmap; onRelease: () => void } {
+    entry.refs += 1;
+    let released = false;
+    return {
+      bitmap: entry.bitmap,
+      onRelease: () => {
+        if (released) return;
+        released = true;
+        this._releaseContentEntry(entry);
+      }
+    };
   }
 
   public reset(): void {
     this._generation++;
-    this._fileRead?.abort();
+    this._pendingDecodes.length = 0;
+    for (const [c, file] of this._fileReads) {
+      c.abort();
+      file?.onSettled?.();
+    }
+    this._fileReads.clear();
     this._cleanupAllPending();
     if (this._activeDecoder) {
-      this._activeDecoder.release();
+      this._recycleDecoder(this._activeDecoder);
       this._activeDecoder = null;
     }
+    for (const d of this._idleDecoders) {
+      d.release();
+    }
+    this._idleDecoders.length = 0;
+    this._clearContentCache();
     this._kittyStorage.reset();
   }
 
@@ -106,7 +324,7 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
 
   private _cleanupAllPending(): void {
     for (const pending of this._pendingTransmissions.values()) {
-      pending.decoder.release();
+      this._recycleDecoder(pending.decoder);
     }
     this._pendingTransmissions.clear();
     this._lastPendingKey = undefined;
@@ -195,7 +413,7 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
     if (cumulativeEncodedSize > this._encodedSizeLimit) {
       const decoderToRelease = this._activeDecoder ?? pending?.decoder;
       if (decoderToRelease) {
-        decoderToRelease.release();
+        this._recycleDecoder(decoderToRelease);
       }
       this._activeDecoder = null;
       if (pending) {
@@ -224,15 +442,15 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
       while (this._pendingTransmissions.size >= maxPending) {
         const oldest = this._pendingTransmissions.entries().next().value;
         if (!oldest) break;
-        oldest[1].decoder.release();
+        this._recycleDecoder(oldest[1].decoder);
         this._removePendingEntry(oldest[0]);
         if (oldest[1].cmd.id !== undefined) {
           this._sendResponse(oldest[1].cmd.id, 'ENOMEM:pending image budget exceeded', oldest[1].cmd.quiet ?? 0);
         }
       }
-      const decoder = new Base64Decoder(Constants.DECODER_KEEP_DATA, this._maxEncodedBytes, this._initialEncodedBytes);
+      let decoder: Base64Decoder;
       try {
-        decoder.init();
+        decoder = this._acquireDecoder();
       } catch (e) {
         // Why: wasm memory exhaustion must drop this image, not throw out of the parser and wedge the write queue.
         console.warn('KITTY: could not allocate decoder', e);
@@ -246,7 +464,7 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
     }
 
     if (this._activeDecoder.put(data.subarray(start, end)) !== DECODER_OK) {
-      this._activeDecoder.release();
+      this._recycleDecoder(this._activeDecoder);
       this._activeDecoder = null;
       this._decodeError = true;
       if (pending) {
@@ -258,7 +476,7 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
   public end(success: boolean): boolean | Promise<boolean> {
     if (this._aborted || !success) {
       if (this._activeDecoder) {
-        this._activeDecoder.release();
+        this._recycleDecoder(this._activeDecoder);
         this._activeDecoder = null;
       }
       return true;
@@ -331,12 +549,34 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
     // wasm memory that imageBytes points into.
     const result = this._handleCommandWithBytesAndCmd(finalCmd, imageBytes, decodeError);
     if (decoder) {
-      decoder.release();
+      this._recycleDecoder(decoder);
     }
     return result;
   }
 
-  private async _handleFile(cmd: IKittyCommand, bytes: Uint8Array, decodeError: boolean): Promise<boolean> {
+  private _cancelFileDisplays(matches: (file: IPendingFileDisplay) => boolean): void {
+    for (const [controller, file] of this._fileReads) {
+      if (!file || !matches(file)) continue;
+      this._fileReads.delete(controller);
+      controller.abort();
+      this._kittyStorage.discardPendingPlacement(file.kittyId, file.storageId);
+      if (file.cmd.id !== undefined) {
+        this._sendResponse(file.kittyId, 'OK', file.cmd.quiet ?? 0, file.cmd.placementId);
+      }
+      file.onSettled?.();
+    }
+  }
+
+  private _removeFilePlacements(id?: number, placementId?: number): void {
+    for (const file of this._fileReads.values()) {
+      if (file && (id === undefined || file.kittyId === id)
+        && (placementId === undefined || file.cmd.placementId === placementId)) {
+        this._kittyStorage.discardPendingPlacement(file.kittyId, file.storageId);
+      }
+    }
+  }
+
+  private _handleFile(cmd: IKittyCommand, bytes: Uint8Array, decodeError: boolean): boolean | Promise<boolean> {
     const reader = this._opts.readKittyFile;
     const action = cmd.action ?? 't';
     if (!reader) {
@@ -351,25 +591,158 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
       this._sendResponse(cmd.id ?? 0, 'EINVAL:invalid file transmission', cmd.quiet ?? 0);
       return true;
     }
+    let path: string;
+    try {
+      path = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      if (path.includes('\0')) throw new Error('invalid file path');
+    } catch {
+      this._sendResponse(cmd.id ?? 0, 'EINVAL:file transmission failed', cmd.quiet ?? 0);
+      return true;
+    }
+
     const generation = this._generation;
     const controller = new AbortController();
-    this._fileRead = controller;
-    try {
-      const path = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      if (path.includes('\0')) throw new Error('invalid file path');
-      const data = await reader({ path, offset, length, signal: controller.signal });
-      if (generation !== this._generation || controller.signal.aborted) return true;
-      if (data.byteLength === 0 || data.byteLength > Math.min(this._opts.kittySizeLimit, this._opts.storageLimit * 1000000)
-        || (length !== undefined && data.byteLength !== length)) throw new Error('invalid file extent');
-      return await this._handleCommandWithBytesAndCmd({ ...cmd, transmission: 'd' }, data, false);
-    } catch {
-      if (generation === this._generation && !controller.signal.aborted) {
-        this._sendResponse(cmd.id ?? 0, 'EINVAL:file transmission failed', cmd.quiet ?? 0);
+
+    if (
+      action === KittyAction.TRANSMIT_DISPLAY
+      && cmd.unicodePlaceholder !== 1
+      && (cmd.format ?? KittyFormat.RGBA) === KittyFormat.PNG
+      && Boolean(window.createImageBitmap)
+      && !cmd.compression
+      && !(cmd.xOffset && cmd.xOffset > 0)
+      && !(cmd.yOffset && cmd.yOffset > 0)
+      && cmd.columns !== undefined && cmd.columns > 0
+      && cmd.rows !== undefined && cmd.rows > 0
+    ) {
+      const cw = this._renderer.dimensions?.css.cell.width || CELL_SIZE_DEFAULT.width;
+      const ch = this._renderer.dimensions?.css.cell.height || CELL_SIZE_DEFAULT.height;
+      const destW = Math.max(1, Math.floor(cmd.columns * cw));
+      const destH = Math.max(1, Math.floor(cmd.rows * ch));
+      if (destW * destH > this._opts.pixelLimit) {
+        this._sendResponse(cmd.id ?? 0, 'EINVAL:image exceeds pixel limit', cmd.quiet ?? 0, cmd.placementId);
+        return true;
       }
+      const kittyId = this._kittyStorage.allocateImageId(cmd.id);
+      const layer: ImageLayer = (cmd.zIndex !== undefined && cmd.zIndex < 0) ? 'bottom' : 'top';
+      const zIndex = cmd.zIndex ?? 0;
+      const scrolling = cmd.cursorMovement !== 1;
+      const buffer = this._coreTerminal._core.buffer;
+      const savedX = buffer.x;
+      const pendingPixels = destW * destH;
+      const storageId = this._kittyStorage.addPendingImage(
+        kittyId, scrolling, layer, zIndex, cmd.columns, cmd.rows, pendingPixels,
+        { scaleToGrid: true, cropX: cmd.x, cropY: cmd.y, cropW: cmd.sourceWidth, cropH: cmd.sourceHeight }, false
+      );
+      if (!storageId) {
+        if (cmd.id !== undefined) this._sendResponse(kittyId, 'ENOMEM:image exceeds storage limit', cmd.quiet ?? 0, cmd.placementId);
+        return true;
+      }
+      if (scrolling) {
+        buffer.x = Math.min(savedX + cmd.columns, this._coreTerminal.cols);
+      }
+      const bufferType = this._coreTerminal.buffer.active.type;
+      const respond = cmd.id !== undefined;
+      const file: IPendingFileDisplay = { kittyId, storageId, cmd, bufferType };
+      this._fileReads.set(controller, file);
+      void (async (): Promise<void> => {
+        try {
+          const data = await reader({ path, offset, length, signal: controller.signal });
+          if (generation !== this._generation || controller.signal.aborted) return;
+          if (data.byteLength === 0 || data.byteLength > Math.min(this._opts.kittySizeLimit, this._opts.storageLimit * 1000000)
+            || (length !== undefined && data.byteLength !== length)) {
+            throw new Error('invalid file extent');
+          }
+          const metrics = imageType(data.subarray(0, 32));
+          if (
+            metrics.mime !== 'image/png'
+            || !(metrics.width > 0)
+            || !(metrics.height > 0)
+            || metrics.width * metrics.height > this._opts.pixelLimit
+          ) {
+            throw new Error('invalid PNG');
+          }
+          const rect = this._resolveCropRect(metrics.width, metrics.height, cmd);
+          if (!rect) throw new Error('invalid source rectangle');
+          const blob = new Blob([data as BlobPart], { type: 'image/png' });
+          // Storage IDs follow command order, even if reads finish in reverse.
+          this._cancelFileDisplays(older => older.kittyId === kittyId && older.storageId < storageId);
+          const placed = this._kittyStorage.hasStorageImage(storageId);
+          this._kittyStorage.storeImage(kittyId, {
+            data: blob,
+            width: metrics.width,
+            height: metrics.height,
+            pngValid: true,
+            format: KittyFormat.PNG,
+            compression: ''
+          }, false, placed ? storageId : undefined);
+          if (!placed) {
+            if (respond) this._sendResponse(kittyId, 'OK', cmd.quiet ?? 0, cmd.placementId);
+            return;
+          }
+          const imgEntry = this._kittyStorage.getImage(kittyId);
+          const cached = this._lookupContentCache(data);
+          if (cached) {
+            this._kittyStorage.setDecodedBitmap(kittyId, cached.bitmap, bufferType, cached.onRelease);
+            const lease = this._kittyStorage.retainDecodedBitmap(kittyId);
+            if (lease) {
+              if (!this._kittyStorage.completePendingImage(storageId, lease.bitmap, {
+                cropX: rect.cropX, cropY: rect.cropY, cropW: rect.cropW, cropH: rect.cropH,
+                sharedBitmap: true, onRelease: lease.onRelease
+              })) {
+                lease.onRelease();
+              }
+            }
+            if (respond) this._sendResponse(kittyId, 'OK', cmd.quiet ?? 0, cmd.placementId);
+            return;
+          }
+          const rawCopy = data.byteLength <= MAX_CONTENT_CACHE_ITEM_BYTES ? data.slice() : undefined;
+          this._enqueuePngDecode({
+            generation,
+            storageId,
+            kittyId,
+            imageEntry: imgEntry,
+            bufferType,
+            blob,
+            rawBytes: rawCopy,
+            cropX: rect.cropX,
+            cropY: rect.cropY,
+            cropW: rect.cropW,
+            cropH: rect.cropH,
+            quiet: cmd.quiet ?? 0,
+            placementId: cmd.placementId,
+            respondOnComplete: respond
+          });
+        } catch {
+          if (generation === this._generation && !controller.signal.aborted) {
+            this._kittyStorage.discardPendingPlacement(kittyId, storageId);
+            if (respond) {
+              this._sendResponse(kittyId, 'EINVAL:file transmission failed', cmd.quiet ?? 0, cmd.placementId);
+            }
+          }
+        } finally {
+          if (this._fileReads.delete(controller)) file.onSettled?.();
+        }
+      })();
       return true;
-    } finally {
-      if (this._fileRead === controller) this._fileRead = undefined;
     }
+
+    this._fileReads.set(controller, undefined);
+    return (async () => {
+      try {
+        const data = await reader({ path, offset, length, signal: controller.signal });
+        if (generation !== this._generation || controller.signal.aborted) return true;
+        if (data.byteLength === 0 || data.byteLength > Math.min(this._opts.kittySizeLimit, this._opts.storageLimit * 1000000)
+          || (length !== undefined && data.byteLength !== length)) throw new Error('invalid file extent');
+        return await this._handleCommandWithBytesAndCmd({ ...cmd, transmission: 'd' }, data, false);
+      } catch {
+        if (generation === this._generation && !controller.signal.aborted) {
+          this._sendResponse(cmd.id ?? 0, 'EINVAL:file transmission failed', cmd.quiet ?? 0);
+        }
+        return true;
+      } finally {
+        this._fileReads.delete(controller);
+      }
+    })();
   }
 
   // Command handling
@@ -454,9 +827,24 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
       return true;
     }
     const id = cmd.id;
+    for (const pending of this._fileReads.values()) {
+      if (pending?.kittyId !== id) continue;
+      const generation = this._generation;
+      // Only a dependent put pauses the parser. Admission and cancellation both wake it.
+      return new Promise<void>(resolve => {
+        pending.onSettled = resolve;
+      }).then(() => generation === this._generation ? this._handlePlacement(cmd) : true);
+    }
     const image = this._kittyStorage.getImage(id);
     if (!image) {
       this._sendResponse(id, 'ENOENT:image not found', cmd.quiet ?? 0, cmd.placementId);
+      return true;
+    }
+    if (cmd.unicodePlaceholder !== 1 && this._tryPlaceCached(image, cmd)) {
+      this._sendResponse(id, 'OK', cmd.quiet ?? 0, cmd.placementId);
+      return true;
+    }
+    if (cmd.unicodePlaceholder !== 1 && this._tryScheduleAsyncPngDisplay(image, cmd, true, cmd.placementId)) {
       return true;
     }
     const result = cmd.unicodePlaceholder === 1
@@ -468,8 +856,13 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
     });
   }
 
-  private _handleTransmit(cmd: IKittyCommand, bytes: Uint8Array, decodeError: boolean, retainVirtual = false): boolean {
-    // File reads resolve into direct bytes before reaching storage.
+  private _handleTransmit(
+    cmd: IKittyCommand,
+    bytes: Uint8Array,
+    decodeError: boolean,
+    retainVirtual = false,
+    outStored?: { id: number; rawCopy?: Uint8Array }
+  ): boolean {
     const transmission = cmd.transmission ?? 'd';
     if (transmission !== 'd') {
       if (cmd.id !== undefined) {
@@ -480,13 +873,44 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
 
     if (decodeError || bytes.length === 0) return true;
 
-    this._kittyStorage.storeImage(cmd.id, {
-      data: new Blob([bytes as BlobPart]),
-      width: cmd.width ?? 0,
-      height: cmd.height ?? 0,
-      format: (cmd.format ?? KittyFormat.RGBA) as 24 | 32 | 100,
-      compression: cmd.compression ?? ''
+    const format = (cmd.format ?? KittyFormat.RGBA) as 24 | 32 | 100;
+    const compression = cmd.compression ?? '';
+    let width = cmd.width ?? 0;
+    let height = cmd.height ?? 0;
+    let pngValid: boolean | undefined;
+    const isPng = format === KittyFormat.PNG && !compression;
+    if (isPng) {
+      const header = bytes.byteOffset % 4 === 0 ? bytes : bytes.slice(0, 32);
+      const metrics = imageType(header);
+      pngValid = metrics.mime === 'image/png' && metrics.width > 0 && metrics.height > 0;
+      if (pngValid) {
+        width = metrics.width;
+        height = metrics.height;
+      }
+    }
+    if (cmd.id !== undefined && this._fileReads.size) {
+      this._cancelFileDisplays(file => file.kittyId === cmd.id);
+    }
+    const storedId = this._kittyStorage.storeImage(cmd.id, {
+      data: new Blob([bytes as BlobPart], { type: isPng ? 'image/png' : '' }),
+      width,
+      height,
+      pngValid,
+      format,
+      compression
     }, retainVirtual);
+    if (isPng && pngValid) {
+      const cached = this._lookupContentCache(bytes);
+      if (cached) {
+        const bufType = this._coreTerminal.buffer.active.type;
+        this._kittyStorage.setDecodedBitmap(storedId, cached.bitmap, bufType, cached.onRelease);
+      } else if (outStored && bytes.byteLength <= MAX_CONTENT_CACHE_ITEM_BYTES) {
+        outStored.rawCopy = bytes.slice();
+      }
+    }
+    if (outStored) {
+      outStored.id = storedId;
+    }
     return true;
   }
 
@@ -499,11 +923,21 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
     }
 
     const virtual = cmd.unicodePlaceholder === 1;
-    this._handleTransmit(cmd, bytes, decodeError, virtual);
+    const outStored: { id: number; rawCopy?: Uint8Array } = { id: 0 };
+    this._handleTransmit(cmd, bytes, decodeError, virtual, outStored);
 
-    const id = cmd.id ?? this._kittyStorage.lastImageId;
+    const id = outStored.id || cmd.id || this._kittyStorage.lastImageId;
     const image = this._kittyStorage.getImage(id);
     if (image) {
+      if (!virtual && this._tryPlaceCached(image, cmd)) {
+        if (cmd.id !== undefined) {
+          this._sendResponse(id, 'OK', cmd.quiet ?? 0, cmd.placementId);
+        }
+        return true;
+      }
+      if (!virtual && this._tryScheduleAsyncPngDisplay(image, cmd, cmd.id !== undefined, cmd.placementId, outStored.rawCopy)) {
+        return true;
+      }
       const result = virtual
         ? this._placeVirtual(image, cmd, true)
         : this._displayImage(image, cmd);
@@ -572,21 +1006,27 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
 
     switch (selector) {
       case 'a':
+        this._removeFilePlacements();
         this._kittyStorage.deletePhysicalPlacements();
         break;
       case 'A':
+        this._cancelFileDisplays(() => true);
         this._cleanupAllPending();
+        this._clearContentCache();
         this._kittyStorage.deleteAll(true);
         break;
       case 'i':
       case 'I':
         if (cmd.id !== undefined) {
           if (selector === 'I') {
+            this._cancelFileDisplays(file => file.kittyId === cmd.id
+              && (cmd.placementId === undefined || cmd.placementId === file.cmd.placementId));
             const pending = this._pendingTransmissions.get(cmd.id);
-            pending?.decoder.release();
+            if (pending) this._recycleDecoder(pending.decoder);
             this._removePendingEntry(cmd.id);
             this._kittyStorage.deleteById(cmd.id, cmd.placementId);
           } else {
+            this._removeFilePlacements(cmd.id, cmd.placementId);
             this._kittyStorage.deletePlacementsById(cmd.id, cmd.placementId);
           }
         }
@@ -610,6 +1050,275 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
 
   // Image display
 
+  private _resolveCropRect(origWidth: number, origHeight: number, cmd: IKittyCommand): { cropX: number; cropY: number; cropW: number; cropH: number } | undefined {
+    const cropX = Math.max(0, cmd.x ?? 0);
+    const cropY = Math.max(0, cmd.y ?? 0);
+    const maxCropW = Math.max(0, origWidth - cropX);
+    const maxCropH = Math.max(0, origHeight - cropY);
+    const cropW = Math.max(0, Math.min(cmd.sourceWidth || maxCropW, maxCropW));
+    const cropH = Math.max(0, Math.min(cmd.sourceHeight || maxCropH, maxCropH));
+    if (cropW === 0 || cropH === 0) {
+      return undefined;
+    }
+    return { cropX, cropY, cropW, cropH };
+  }
+
+  private _tryPlaceCached(image: IKittyImageData, cmd: IKittyCommand): boolean {
+    if (!image.decodedBitmap) {
+      return false;
+    }
+    const cw = this._renderer.dimensions?.css.cell.width || CELL_SIZE_DEFAULT.width;
+    const ch = this._renderer.dimensions?.css.cell.height || CELL_SIZE_DEFAULT.height;
+    const xOffset = Math.min(Math.max(0, cmd.xOffset ?? 0), cw - 1);
+    const yOffset = Math.min(Math.max(0, cmd.yOffset ?? 0), ch - 1);
+    if (xOffset !== 0 || yOffset !== 0) {
+      return false;
+    }
+    const origWidth = image.width > 0 ? image.width : image.decodedBitmap.width;
+    const origHeight = image.height > 0 ? image.height : image.decodedBitmap.height;
+    const rect = this._resolveCropRect(origWidth, origHeight, cmd);
+    if (!rect) {
+      return false;
+    }
+    const { cropX, cropY, cropW, cropH } = rect;
+    const grid = this._placementGrid({ width: cropW, height: cropH }, cmd, cw, ch);
+    const w = (cmd.columns !== undefined || cmd.rows !== undefined)
+      ? Math.max(1, Math.floor(grid.cols * cw))
+      : cropW;
+    const h = (cmd.columns !== undefined || cmd.rows !== undefined)
+      ? Math.max(1, Math.floor(grid.rows * ch))
+      : cropH;
+    if (w * h > this._opts.pixelLimit) {
+      return false;
+    }
+    const lease = this._kittyStorage.retainDecodedBitmap(image.id);
+    if (!lease) {
+      return false;
+    }
+    this._commitBitmap(image.id, lease.bitmap, grid.cols, grid.rows, cmd, {
+      cropX,
+      cropY,
+      cropW,
+      cropH,
+      sharedBitmap: true,
+      onRelease: lease.onRelease
+    });
+    return true;
+  }
+
+  private _skipPendingDecode(index: number): void {
+    const [job] = this._pendingDecodes.splice(index, 1);
+    if (job.respondOnComplete && job.generation === this._generation) {
+      this._sendResponse(job.kittyId, 'OK', job.quiet, job.placementId);
+    }
+  }
+
+  private _enqueuePngDecode(job: IPendingPngDecode): void {
+    for (let i = this._pendingDecodes.length - 1; i >= 0; --i) {
+      if (this._pendingDecodes[i].kittyId === job.kittyId) {
+        this._skipPendingDecode(i);
+      }
+    }
+    this._pendingDecodes.push(job);
+    this._pumpPendingDecodes();
+  }
+
+  private _tryScheduleAsyncPngDisplay(
+    image: IKittyImageData,
+    cmd: IKittyCommand,
+    respondOnComplete: boolean,
+    responsePlacementId?: number,
+    rawBytesCopy?: Uint8Array
+  ): boolean {
+    if (image.format !== KittyFormat.PNG || image.compression === KittyCompression.ZLIB || image.pngValid !== true || !window.createImageBitmap) {
+      return false;
+    }
+    const cw = this._renderer.dimensions?.css.cell.width || CELL_SIZE_DEFAULT.width;
+    const ch = this._renderer.dimensions?.css.cell.height || CELL_SIZE_DEFAULT.height;
+    const xOffset = Math.min(Math.max(0, cmd.xOffset ?? 0), cw - 1);
+    const yOffset = Math.min(Math.max(0, cmd.yOffset ?? 0), ch - 1);
+    if (xOffset !== 0 || yOffset !== 0) {
+      return false;
+    }
+    const origWidth = image.width;
+    const origHeight = image.height;
+    if (!(origWidth > 0) || !(origHeight > 0) || origWidth * origHeight > this._opts.pixelLimit) {
+      if (respondOnComplete) {
+        this._sendResponse(image.id, 'EINVAL:image rendering failed', cmd.quiet ?? 0, responsePlacementId);
+      }
+      return true;
+    }
+    const rect = this._resolveCropRect(origWidth, origHeight, cmd);
+    if (!rect) {
+      if (respondOnComplete) {
+        this._sendResponse(image.id, 'EINVAL:image rendering failed', cmd.quiet ?? 0, responsePlacementId);
+      }
+      return true;
+    }
+    const { cropX, cropY, cropW, cropH } = rect;
+    const grid = this._placementGrid({ width: cropW, height: cropH }, cmd, cw, ch);
+    const imgCols = grid.cols;
+    const imgRows = grid.rows;
+    const w = (cmd.columns !== undefined || cmd.rows !== undefined)
+      ? Math.max(1, Math.floor(imgCols * cw))
+      : cropW;
+    const h = (cmd.columns !== undefined || cmd.rows !== undefined)
+      ? Math.max(1, Math.floor(imgRows * ch))
+      : cropH;
+    if (w * h > this._opts.pixelLimit) {
+      if (respondOnComplete) {
+        this._sendResponse(image.id, 'EINVAL:image rendering failed', cmd.quiet ?? 0, responsePlacementId);
+      }
+      return true;
+    }
+
+    const buffer = this._coreTerminal._core.buffer;
+    const savedX = buffer.x;
+    const bufferType = this._coreTerminal.buffer.active.type;
+    const layer: ImageLayer = (cmd.zIndex !== undefined && cmd.zIndex < 0) ? 'bottom' : 'top';
+    const zIndex = cmd.zIndex ?? 0;
+    const scrolling = cmd.cursorMovement !== 1;
+    const scaleToGrid = cmd.columns !== undefined || cmd.rows !== undefined;
+    const storageId = this._kittyStorage.addPendingImage(
+      image.id, scrolling, layer, zIndex, imgCols, imgRows, w * h,
+      { cropX, cropY, cropW: scaleToGrid ? cmd.sourceWidth : cropW, cropH: scaleToGrid ? cmd.sourceHeight : cropH, scaleToGrid }
+    );
+    if (!storageId) {
+      if (respondOnComplete) this._sendResponse(image.id, 'ENOMEM:image exceeds storage limit', cmd.quiet ?? 0, responsePlacementId);
+      return true;
+    }
+    if (scrolling) {
+      buffer.x = Math.min(savedX + imgCols, this._coreTerminal.cols);
+    }
+    this._enqueuePngDecode({
+      generation: this._generation,
+      storageId,
+      kittyId: image.id,
+      imageEntry: image,
+      bufferType,
+      blob: image.data,
+      rawBytes: rawBytesCopy,
+      cropX,
+      cropY,
+      cropW,
+      cropH,
+      quiet: cmd.quiet ?? 0,
+      placementId: responsePlacementId,
+      respondOnComplete
+    });
+    return true;
+  }
+
+  private _attachDecodedBitmapToJob(
+    job: IPendingPngDecode,
+    bitmap: ImageBitmap,
+    externalRelease?: () => void
+  ): void {
+    const isCurrentEntry = !job.imageEntry || this._kittyStorage.getImage(job.kittyId) === job.imageEntry;
+    if (!isCurrentEntry) {
+      if (!this._kittyStorage.completePendingImage(job.storageId, bitmap, {
+        cropX: job.cropX,
+        cropY: job.cropY,
+        cropW: job.cropW,
+        cropH: job.cropH,
+        sharedBitmap: Boolean(externalRelease),
+        onRelease: externalRelease
+      })) {
+        if (externalRelease) externalRelease();
+        else bitmap.close();
+      }
+      if (job.respondOnComplete) {
+        this._sendResponse(job.kittyId, 'OK', job.quiet, job.placementId);
+      }
+      return;
+    }
+    this._kittyStorage.setDecodedBitmap(job.kittyId, bitmap, job.bufferType, externalRelease);
+    const lease = this._kittyStorage.retainDecodedBitmap(job.kittyId);
+    if (lease) {
+      if (!this._kittyStorage.completePendingImage(job.storageId, lease.bitmap, {
+        cropX: job.cropX,
+        cropY: job.cropY,
+        cropW: job.cropW,
+        cropH: job.cropH,
+        sharedBitmap: true,
+        onRelease: lease.onRelease
+      })) {
+        lease.onRelease();
+      }
+    }
+    if (job.respondOnComplete) {
+      this._sendResponse(job.kittyId, 'OK', job.quiet, job.placementId);
+    }
+  }
+
+  private _pumpPendingDecodes(): void {
+    while (this._activeDecodeCount < MAX_CONCURRENT_PNG_DECODES && this._pendingDecodes.length > 0) {
+      const job = this._pendingDecodes.pop()!;
+      if (job.generation !== this._generation) {
+        continue;
+      }
+      if (!this._kittyStorage.hasStorageImage(job.storageId)) {
+        if (job.respondOnComplete) {
+          this._sendResponse(job.kittyId, 'OK', job.quiet, job.placementId);
+        }
+        continue;
+      }
+      if (job.rawBytes) {
+        const cached = this._lookupContentCache(job.rawBytes);
+        if (cached) {
+          this._attachDecodedBitmapToJob(job, cached.bitmap, cached.onRelease);
+          continue;
+        }
+      }
+      this._activeDecodeCount++;
+      this._inFlightDecodes++;
+      const decodePromise = createImageBitmap(job.blob);
+      const finishDecode = (failed: boolean): void => {
+        this._activeDecodeCount = Math.max(0, this._activeDecodeCount - 1);
+        this._inFlightDecodes = Math.max(0, this._inFlightDecodes - 1);
+        if (failed && job.generation === this._generation && this._inFlightDecodes === 0 && this._pendingDecodes.length === 0) {
+          this._renderer.refreshAll();
+        }
+        this._pumpPendingDecodes();
+      };
+      decodePromise.then(
+        bitmap => {
+          try {
+            if (
+              job.generation !== this._generation
+              || (job.bufferType === 'alternate' && this._coreTerminal.buffer.active.type !== 'alternate')
+            ) {
+              bitmap.close();
+              return;
+            }
+            const cachedLease = job.rawBytes
+              ? this._storeInContentCache(job.rawBytes, bitmap, job.bufferType)
+              : undefined;
+            if (cachedLease) {
+              this._attachDecodedBitmapToJob(job, cachedLease.bitmap, cachedLease.onRelease);
+            } else {
+              this._attachDecodedBitmapToJob(job, bitmap);
+            }
+          } finally {
+            finishDecode(false);
+          }
+        },
+        () => {
+          try {
+            if (job.generation === this._generation) {
+              this._kittyStorage.discardPendingPlacement(job.kittyId, job.storageId);
+              if (job.respondOnComplete) {
+                this._sendResponse(job.kittyId, 'EINVAL:image rendering failed', job.quiet, job.placementId);
+              }
+            }
+          } finally {
+            finishDecode(true);
+          }
+        }
+      );
+    }
+  }
+
   private _displayImage(image: IKittyImageData, cmd: IKittyCommand): Promise<boolean> {
     return this._decodeAndDisplay(image, cmd)
       .then(() => true)
@@ -618,65 +1327,128 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
 
   private async _decodeAndDisplay(image: IKittyImageData, cmd: IKittyCommand): Promise<void> {
     const generation = this._generation;
-    let bitmap: ImageBitmap | undefined = await this._createBitmap(image);
+    this._inFlightDecodes++;
+    let bitmap: ImageBitmap | undefined;
+    let committed = false;
 
     try {
-      if (generation !== this._generation) throw new Error('image decode canceled');
-      const cropped = this._cropImage(bitmap, cmd);
-      bitmap = cropped instanceof Promise ? await cropped : cropped;
-
       const cw = this._renderer.dimensions?.css.cell.width || CELL_SIZE_DEFAULT.width;
       const ch = this._renderer.dimensions?.css.cell.height || CELL_SIZE_DEFAULT.height;
-      let { cols: imgCols, rows: imgRows } = this._placementGrid(bitmap, cmd, cw, ch);
-
-      let w = bitmap.width;
-      let h = bitmap.height;
-
-      // Scale bitmap to fit placement rectangle when c/r are specified
-      if (cmd.columns !== undefined || cmd.rows !== undefined) {
-        w = Math.round(imgCols * cw);
-        h = Math.round(imgRows * ch);
-      }
-
-      if (w * h > this._opts.pixelLimit) {
-        throw new Error('image exceeds pixel limit');
-      }
-
-      // Save cursor position before addImage modifies it
-      const buffer = this._coreTerminal._core.buffer;
-      const savedX = buffer.x;
-      const savedY = buffer.y;
-      const savedYbase = buffer.ybase;
-
-      // Determine layer based on z-index: negative = behind text, 0+ = on top.
-      // When z<0 we always use the bottom layer even without allowTransparency —
-      // the image will simply be hidden behind the opaque text background, which
-      // is the correct behavior (client asked for "behind text").
-      const wantsBottom = cmd.zIndex !== undefined && cmd.zIndex < 0;
-      const layer: ImageLayer = wantsBottom ? 'bottom' : 'top';
-
-      if (w !== bitmap.width || h !== bitmap.height) {
-        const scaled = await createImageBitmap(bitmap, { resizeWidth: w, resizeHeight: h });
-        bitmap.close();
-        bitmap = scaled;
-      }
-
-      // Per spec: X/Y are pixel offsets within the first cell, so clamp to cell dimensions
       const xOffset = Math.min(Math.max(0, cmd.xOffset ?? 0), cw - 1);
       const yOffset = Math.min(Math.max(0, cmd.yOffset ?? 0), ch - 1);
+
+      let imgCols: number;
+      let imgRows: number;
+      let w: number;
+      let h: number;
+      let origWidth: number;
+      let origHeight: number;
+      let cropX = 0;
+      let cropY = 0;
+      let cropW: number;
+      let cropH: number;
+
+      if (image.format === KittyFormat.PNG && image.compression !== KittyCompression.ZLIB && Boolean(window.createImageBitmap)) {
+        if (image.pngValid === false) {
+          throw new RangeError('PNG exceeds pixel limit or has invalid dimensions');
+        }
+        if (image.pngValid === true) {
+          origWidth = image.width;
+          origHeight = image.height;
+        } else {
+          const header = new Uint8Array(await image.data.slice(0, 32).arrayBuffer());
+          if (generation !== this._generation) throw new Error('image decode canceled');
+          const metrics = imageType(header);
+          if (metrics.mime !== 'image/png' || !(metrics.width > 0) || !(metrics.height > 0)) {
+            throw new RangeError('PNG exceeds pixel limit or has invalid dimensions');
+          }
+          origWidth = metrics.width;
+          origHeight = metrics.height;
+        }
+        if (origWidth * origHeight > this._opts.pixelLimit) {
+          throw new RangeError('PNG exceeds pixel limit or has invalid dimensions');
+        }
+        const rect = this._resolveCropRect(origWidth, origHeight, cmd);
+        if (!rect) {
+          throw new Error('invalid source rectangle');
+        }
+        ({ cropX, cropY, cropW, cropH } = rect);
+        const grid = this._placementGrid({ width: cropW, height: cropH }, cmd, cw, ch);
+        imgCols = grid.cols;
+        imgRows = grid.rows;
+        w = cropW;
+        h = cropH;
+        if (cmd.columns !== undefined || cmd.rows !== undefined) {
+          w = Math.max(1, Math.floor(imgCols * cw));
+          h = Math.max(1, Math.floor(imgRows * ch));
+        }
+        if (w * h > this._opts.pixelLimit) {
+          throw new Error('image exceeds pixel limit');
+        }
+        bitmap = await createImageBitmap(image.data);
+        if (generation !== this._generation) throw new Error('image decode canceled');
+        const bufTypePng = this._coreTerminal.buffer.active.type;
+        if (xOffset === 0 && yOffset === 0) {
+          this._kittyStorage.setDecodedBitmap(image.id, bitmap, bufTypePng);
+          const lease = this._kittyStorage.retainDecodedBitmap(image.id);
+          if (lease) {
+            this._commitBitmap(image.id, lease.bitmap, imgCols, imgRows, cmd, {
+              cropX, cropY, cropW, cropH, sharedBitmap: true, onRelease: lease.onRelease
+            });
+            bitmap = undefined;
+            committed = true;
+            return;
+          }
+        }
+      } else {
+        bitmap = await this._createBitmap(image);
+        if (generation !== this._generation) throw new Error('image decode canceled');
+        origWidth = bitmap.width;
+        origHeight = bitmap.height;
+        cropX = Math.max(0, cmd.x ?? 0);
+        cropY = Math.max(0, cmd.y ?? 0);
+        const cropped = this._cropImage(bitmap, cmd);
+        bitmap = cropped instanceof Promise ? await cropped : cropped;
+        cropW = bitmap.width;
+        cropH = bitmap.height;
+
+        const grid = this._placementGrid(bitmap, cmd, cw, ch);
+        imgCols = grid.cols;
+        imgRows = grid.rows;
+        w = bitmap.width;
+        h = bitmap.height;
+        if (cmd.columns !== undefined || cmd.rows !== undefined) {
+          w = Math.max(1, Math.floor(imgCols * cw));
+          h = Math.max(1, Math.floor(imgRows * ch));
+        }
+        if (w * h > this._opts.pixelLimit) {
+          throw new Error('image exceeds pixel limit');
+        }
+        if (w !== bitmap.width || h !== bitmap.height) {
+          const scaled = await createImageBitmap(bitmap, { resizeWidth: w, resizeHeight: h });
+          bitmap.close();
+          bitmap = scaled;
+        }
+      }
+
       if (xOffset !== 0 || yOffset !== 0) {
         // Per spec: X/Y is not added to c/r area. When c/r are explicit, the
         // total placement area remains c*cw × r*ch pixels and the offset image
         // is clipped to fit. When c/r are unset, the padded canvas determines
         // the natural cell dimensions.
-        const canvasW = (cmd.columns !== undefined) ? Math.round(imgCols * cw) : bitmap.width + xOffset;
-        const canvasH = (cmd.rows !== undefined) ? Math.round(imgRows * ch) : bitmap.height + yOffset;
+        const isPngBranch = image.format === KittyFormat.PNG && image.compression !== KittyCompression.ZLIB && Boolean(window.createImageBitmap);
+        const canvasW = (cmd.columns !== undefined) ? Math.max(1, Math.floor(imgCols * cw)) : w + xOffset;
+        const canvasH = (cmd.rows !== undefined) ? Math.max(1, Math.floor(imgRows * ch)) : h + yOffset;
         const offsetCanvas = ImageRenderer.createCanvas(window.document, canvasW, canvasH);
         const offsetCtx = offsetCanvas.getContext('2d');
         if (!offsetCtx) {
           throw new Error('Failed to create offset canvas context');
         }
-        offsetCtx.drawImage(bitmap, xOffset, yOffset);
+        if (isPngBranch) {
+          offsetCtx.drawImage(bitmap, cropX, cropY, cropW, cropH, xOffset, yOffset, w, h);
+        } else {
+          offsetCtx.drawImage(bitmap, xOffset, yOffset);
+        }
 
         const offsetBitmap = await createImageBitmap(offsetCanvas);
         offsetCanvas.width = offsetCanvas.height = 0;
@@ -696,48 +1468,90 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
       }
 
       if (generation !== this._generation) throw new Error('image decode canceled');
-      const zIndex = cmd.zIndex ?? 0;
-      this._kittyStorage.addImage(image.id, bitmap, true, layer, zIndex);
-      bitmap = undefined;  // ownership transferred to storage
-
-      // Kitty cursor movement
-      // Per spec: cursor placed at first column after last image column,
-      // on the last row of the image. C=1 means don't move cursor.
-      if (cmd.cursorMovement === 1) {
-        // C=1: restore cursor to position before image was placed
-        const scrolled = buffer.ybase - savedYbase;
-        buffer.x = savedX;
-        // Can't restore cursor to scrollback?
-        buffer.y = Math.max(savedY - scrolled, 0);
-      } else {
-        // Default (C=0): advance cursor horizontally past the image
-        // addImage already positioned cursor on the last row via lineFeeds
-        buffer.x = Math.min(savedX + imgCols, this._coreTerminal.cols);
+      const bufType = this._coreTerminal.buffer.active.type;
+      if (
+        xOffset === 0
+        && yOffset === 0
+        && cropX === 0
+        && cropY === 0
+        && cropW === origWidth
+        && cropH === origHeight
+        && bitmap.width === origWidth
+        && bitmap.height === origHeight
+      ) {
+        this._kittyStorage.setDecodedBitmap(image.id, bitmap, bufType);
+        const lease = this._kittyStorage.retainDecodedBitmap(image.id);
+        if (lease) {
+          this._commitBitmap(image.id, lease.bitmap, imgCols, imgRows, cmd, {
+            cropX, cropY, cropW, cropH, sharedBitmap: true, onRelease: lease.onRelease
+          });
+          bitmap = undefined;
+        }
       }
+      if (bitmap) {
+        this._commitBitmap(image.id, bitmap, imgCols, imgRows, cmd, {
+          cropX: xOffset === 0 && yOffset === 0 ? 0 : undefined,
+          cropY: xOffset === 0 && yOffset === 0 ? 0 : undefined,
+          cropW: xOffset === 0 && yOffset === 0 ? bitmap.width : undefined,
+          cropH: xOffset === 0 && yOffset === 0 ? bitmap.height : undefined
+        });
+        bitmap = undefined;
+      }
+      committed = true;
     } catch (e) {
       bitmap?.close();
       throw e;
+    } finally {
+      this._inFlightDecodes--;
+      if (!committed && this._inFlightDecodes === 0) {
+        this._renderer.refreshAll();
+      }
     }
+  }
+
+  private _commitBitmap(
+    kittyId: number,
+    bitmap: ImageBitmap,
+    imgCols: number,
+    imgRows: number,
+    cmd: IKittyCommand,
+    cropOpts?: {
+      cropX?: number;
+      cropY?: number;
+      cropW?: number;
+      cropH?: number;
+      sharedBitmap?: boolean;
+      onRelease?: () => void;
+    }
+  ): number {
+    const buffer = this._coreTerminal._core.buffer;
+    const savedX = buffer.x;
+    const layer: ImageLayer = (cmd.zIndex !== undefined && cmd.zIndex < 0) ? 'bottom' : 'top';
+    const zIndex = cmd.zIndex ?? 0;
+    const scrolling = cmd.cursorMovement !== 1;
+    const scaleToGrid =
+      (cmd.columns !== undefined || cmd.rows !== undefined)
+      && !(cmd.xOffset && cmd.xOffset > 0)
+      && !(cmd.yOffset && cmd.yOffset > 0);
+    const storageId = this._kittyStorage.addImage(kittyId, bitmap, scrolling, layer, zIndex, imgCols, imgRows, {
+      ...cropOpts,
+      scaleToGrid
+    });
+    if (scrolling) {
+      buffer.x = Math.min(savedX + imgCols, this._coreTerminal.cols);
+    }
+    return storageId;
   }
 
   // Keep the uncropped path synchronous to preserve its parser scheduling.
   private _cropImage(bitmap: ImageBitmap, cmd: IKittyCommand): ImageBitmap | Promise<ImageBitmap> {
-    const cropX = Math.max(0, cmd.x ?? 0);
-    const cropY = Math.max(0, cmd.y ?? 0);
-    const cropW = cmd.sourceWidth || (bitmap.width - cropX);
-    const cropH = cmd.sourceHeight || (bitmap.height - cropY);
-
-    const maxCropW = Math.max(0, bitmap.width - cropX);
-    const maxCropH = Math.max(0, bitmap.height - cropY);
-    const finalCropW = Math.max(0, Math.min(cropW, maxCropW));
-    const finalCropH = Math.max(0, Math.min(cropH, maxCropH));
-
-    if (finalCropW === 0 || finalCropH === 0) {
+    const rect = this._resolveCropRect(bitmap.width, bitmap.height, cmd);
+    if (!rect) {
       throw new Error('invalid source rectangle');
     }
-
-    if (cropX !== 0 || cropY !== 0 || finalCropW !== bitmap.width || finalCropH !== bitmap.height) {
-      return createImageBitmap(bitmap, cropX, cropY, finalCropW, finalCropH).then(cropped => {
+    const { cropX, cropY, cropW, cropH } = rect;
+    if (cropX !== 0 || cropY !== 0 || cropW !== bitmap.width || cropH !== bitmap.height) {
+      return createImageBitmap(bitmap, cropX, cropY, cropW, cropH).then(cropped => {
         bitmap.close();
         return cropped;
       });
@@ -746,17 +1560,17 @@ export class KittyGraphicsHandler implements IApcHandler, IResetHandler, IDispos
   }
 
   // An omitted grid dimension follows the source aspect ratio.
-  private _placementGrid(bitmap: ImageBitmap, cmd: IKittyCommand, cw: number, ch: number): { cols: number; rows: number } {
+  private _placementGrid(size: { width: number; height: number }, cmd: IKittyCommand, cw: number, ch: number): { cols: number; rows: number } {
     if (cmd.columns !== undefined && cmd.rows !== undefined) {
       return { cols: cmd.columns, rows: cmd.rows };
     }
     if (cmd.columns !== undefined) {
-      return { cols: cmd.columns, rows: Math.max(1, Math.ceil((bitmap.height / bitmap.width) * (cmd.columns * cw) / ch)) };
+      return { cols: cmd.columns, rows: Math.max(1, Math.ceil((size.height / size.width) * (cmd.columns * cw) / ch)) };
     }
     if (cmd.rows !== undefined) {
-      return { cols: Math.max(1, Math.ceil((bitmap.width / bitmap.height) * (cmd.rows * ch) / cw)), rows: cmd.rows };
+      return { cols: Math.max(1, Math.ceil((size.width / size.height) * (cmd.rows * ch) / cw)), rows: cmd.rows };
     }
-    return { cols: Math.ceil(bitmap.width / cw), rows: Math.ceil(bitmap.height / ch) };
+    return { cols: Math.ceil(size.width / cw), rows: Math.ceil(size.height / ch) };
   }
 
   private async _placeVirtual(image: IKittyImageData, cmd: IKittyCommand, replaces = false): Promise<boolean> {

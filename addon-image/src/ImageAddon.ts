@@ -198,15 +198,18 @@ export class ImageAddon implements ITerminalAddon, IImageApi {
 
     // Kitty graphics handler
     if (this._opts.kittySupport) {
-      const kittyStorage = new KittyImageStorage(this._storage!, this._renderer!);
+      const kittyStorage = new KittyImageStorage(this._storage!, this._renderer!, terminal);
       const kittyHandler = new KittyGraphicsHandler(this._opts, this._renderer!, kittyStorage, terminal);
       this._handlers.set('kitty', kittyHandler);
+      this._storage!.retainLayers = () => kittyHandler.isDecoding || kittyStorage.hasRetainedImages;
       const scrollMask = new MicrotaskTimer();
       const hide = (): void => kittyStorage.hidePlaceholderGlyphs(terminal);
       this._disposeLater(
         kittyStorage,
         kittyHandler,
+        { dispose: () => { if (this._storage) this._storage.retainLayers = undefined; } },
         scrollMask,
+        terminal.buffer.onBufferChange(() => kittyStorage.wipeAlternate()),
         terminal.onWriteParsed(() => { scrollMask.cancel(); hide(); }),
         terminal.onScroll(() => scrollMask.set(hide)),
         terminal.onResize(hide),

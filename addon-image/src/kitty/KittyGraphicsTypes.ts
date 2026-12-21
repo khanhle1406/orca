@@ -135,6 +135,14 @@ export interface IPendingTransmission {
   decodeError: boolean;
 }
 
+export interface IDecodedBitmapHolder {
+  bitmap: ImageBitmap;
+  refs: number;
+  byteSize: number;
+  bufferType: 'alternate' | 'normal';
+  externalRelease?: () => void;
+}
+
 // Stored Kitty image data.
 export interface IKittyImageData {
   id: number;
@@ -142,8 +150,15 @@ export interface IKittyImageData {
   data: Blob;
   width: number;
   height: number;
+  pngValid?: boolean;
   format: 24 | 32 | 100;
   compression?: string;
+  decodedBitmap?: ImageBitmap;
+  decodedRefs?: number;
+  decodedByteSize?: number;
+  decodedBufferType?: 'alternate' | 'normal';
+  decodedRelease?: () => void;
+  decodedHolder?: IDecodedBitmapHolder;
 }
 
 export interface IVirtualPlacement {

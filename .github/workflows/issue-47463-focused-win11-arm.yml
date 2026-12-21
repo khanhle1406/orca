@@ -1,0 +1,57 @@
+name: Inline image replay on Windows 11 ARM (PR 47465)
+on:
+  push:
+    branches: [test/issue-47463-focused-win11-arm]
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    if: github.repository == 'khanhle1406/orca'
+    runs-on: windows-11-arm
+    timeout-minutes: 40
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Record Windows version and architecture
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture
+          Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          cache-pnpm-store: 'false'
+          cache-pnpm-verification: 'false'
+          native-runtime: none
+      - name: Check out main at the PR base
+        uses: actions/checkout@v6
+        with:
+          repository: stablyai/orca
+          ref: 5c7f2f921ae8a112e4bf8151165fe49c573e85c6
+          path: baseline
+          persist-credentials: false
+      - name: Install baseline dependencies with its own xterm patches
+        working-directory: baseline
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Replay the same scroll input on main and on the PR
+        timeout-minutes: 25
+        shell: bash
+        env:
+          SKIP_THROTTLE: '1'
+        run: bash .github/issue-47463-focused/run-matrix.sh baseline . results-windows.jsonl
+      - name: Summarize
+        if: success() || failure()
+        shell: bash
+        run: |
+          cat results-windows.jsonl
+          node .github/issue-47463-focused/summarize.cjs results-windows.jsonl
+      - uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: replay-results
+          retention-days: 30
+          path: results-windows.jsonl

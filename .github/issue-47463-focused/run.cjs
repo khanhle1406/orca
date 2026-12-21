@@ -42,7 +42,7 @@ fs.writeFileSync(
       page.on('pageerror', (error) => console.error('renderer error', error.message))
       await page.waitForFunction(() => typeof window.runBench === 'function', null, { timeout: 15000 })
       const cdp = await page.context().newCDPSession(page)
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 820, deviceScaleFactor: 1.25, mobile: false })
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 820, deviceScaleFactor: Number(process.env.BENCH_DPR ?? 1.25), mobile: false })
       if (process.env.THROTTLE) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.THROTTLE) })
       const result = await page.evaluate(([m, r]) => window.runBench(m, r), [mode, renderer])
       console.log(JSON.stringify({ label, run: r + 1, throttle: Number(process.env.THROTTLE ?? 1), platform: process.platform, arch: process.arch, ...result }))

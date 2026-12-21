@@ -1,0 +1,4 @@
+bench-*.html
+bench-*.js
+xterm-*.css
+profile-*/

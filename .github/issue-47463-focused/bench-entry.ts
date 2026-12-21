@@ -161,7 +161,7 @@ window.runBench = async (mode = 'steps', renderer = 'dom'): Promise<object> => {
       const offset = stepCount - Math.abs((n % cycle) - stepCount)
       sentStep = n
       if (input) input.textContent = `wheel input step ${String(n).padStart(3, ' ')}`
-      const label = `\x1b[${rows};44H\x1b[30;47m frame ${String(n).padStart(3, ' ')} \x1b[0m`
+      const label = `\x1b[${rows};${columns + 1}H\x1b[30;47m ${String(n).padStart(3, ' ')} \x1b[0m`
       term.write(makeFrame(offset, visibleAt(offset)).replace(/\x1b\[\?2026l$/, `${label}\x1b[?2026l`), () => {
         parsedStep = n
       })
